@@ -1,0 +1,143 @@
+$ scripts/t04_bench.sh /kaggle/working/results.csv
+v0_naive       status=OK verify=PASS recall=1.0000 median=489.379 ms min=488.476 ms qps=130.8 gflops=33.5 gbps=1.0 ws=244.1 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=142.099 ms min=142.082 ms qps=450.4 gflops=115.3 gbps=3.6 ws=244.1 MB
+### kernel times: v0_naive
+Generating SQLite file /tmp/t04_v0_naive.sqlite from /tmp/t04_v0_naive.nsys-rep
+Processing [/tmp/t04_v0_naive.sqlite] with [/opt/nvidia/nsight-compute/2025.3.1/host/target-linux-x64/reports/cuda_gpu_kern_sum.py]... 
+
+ ** CUDA GPU Kernel Summary (cuda_gpu_kern_sum):
+
+ Time (%)  Total Time (ns)  Instances    Avg (ns)       Med (ns)      Min (ns)     Max (ns)    StdDev (ns)                               Name                             
+ --------  ---------------  ---------  -------------  -------------  -----------  -----------  ------------  -------------------------------------------------------------
+     71.3    2,177,192,486          6  362,865,414.3  348,404,620.0  345,580,785  437,889,929  36,773,366.9  score_naive(const float *, const float *, float *, long, int)
+     28.7      874,550,901          6  145,758,483.5  145,710,543.0  145,196,172  146,466,349     497,821.5  topk_naive(const float *, vs_hit *, long, int, int)          
+
+### kernel times: v1_tiled
+Generating SQLite file /tmp/t04_v1_tiled.sqlite from /tmp/t04_v1_tiled.nsys-rep
+Processing [/tmp/t04_v1_tiled.sqlite] with [/opt/nvidia/nsight-compute/2025.3.1/host/target-linux-x64/reports/cuda_gpu_kern_sum.py]... 
+
+ ** CUDA GPU Kernel Summary (cuda_gpu_kern_sum):
+
+ Time (%)  Total Time (ns)  Instances    Avg (ns)       Med (ns)      Min (ns)     Max (ns)    StdDev (ns)                                  Name                               
+ --------  ---------------  ---------  -------------  -------------  -----------  -----------  ------------  ------------------------------------------------------------------
+     95.9      947,115,072          6  157,852,512.0  137,502,479.5  137,487,392  259,218,796  49,659,409.2  topk_naive(const float *, vs_hit *, long, int, int)               
+      4.1       40,624,483          6    6,770,747.2    5,542,164.5    5,540,085   12,885,500   2,995,632.8  score_tiled(const float *, const float *, float *, long, int, int)
+
+### build v1_tiled_td16_rq4_rn4
+v1_tiled_td16_rq4_rn4 status=OK verify=PASS recall=1.0000 median=142.059 ms min=142.037 ms qps=450.5 gflops=115.3 gbps=3.6 ws=244.1 MB
+### kernel times: v1_tiled_td16_rq4_rn4
+Generating SQLite file /tmp/t04_v1_tiled_td16_rq4_rn4.sqlite from /tmp/t04_v1_tiled_td16_rq4_rn4.nsys-rep
+Processing [/tmp/t04_v1_tiled_td16_rq4_rn4.sqlite] with [/opt/nvidia/nsight-compute/2025.3.1/host/target-linux-x64/reports/cuda_gpu_kern_sum.py]... 
+
+ ** CUDA GPU Kernel Summary (cuda_gpu_kern_sum):
+
+ Time (%)  Total Time (ns)  Instances    Avg (ns)       Med (ns)      Min (ns)     Max (ns)    StdDev (ns)                                  Name                               
+ --------  ---------------  ---------  -------------  -------------  -----------  -----------  ------------  ------------------------------------------------------------------
+     95.8      891,138,146          6  148,523,024.3  138,944,398.5  137,085,677  188,021,849  19,984,511.0  topk_naive(const float *, vs_hit *, long, int, int)               
+      4.2       38,931,128          6    6,488,521.3    5,609,412.5    5,542,358   10,187,811   1,845,203.1  score_tiled(const float *, const float *, float *, long, int, int)
+
+### build v1_tiled_td8_rq4_rn4
+v1_tiled_td8_rq4_rn4 status=OK verify=PASS recall=1.0000 median=142.910 ms min=142.883 ms qps=447.8 gflops=114.6 gbps=3.6 ws=244.1 MB
+### kernel times: v1_tiled_td8_rq4_rn4
+Generating SQLite file /tmp/t04_v1_tiled_td8_rq4_rn4.sqlite from /tmp/t04_v1_tiled_td8_rq4_rn4.nsys-rep
+Processing [/tmp/t04_v1_tiled_td8_rq4_rn4.sqlite] with [/opt/nvidia/nsight-compute/2025.3.1/host/target-linux-x64/reports/cuda_gpu_kern_sum.py]... 
+
+ ** CUDA GPU Kernel Summary (cuda_gpu_kern_sum):
+
+ Time (%)  Total Time (ns)  Instances    Avg (ns)       Med (ns)      Min (ns)     Max (ns)    StdDev (ns)                                  Name                               
+ --------  ---------------  ---------  -------------  -------------  -----------  -----------  ------------  ------------------------------------------------------------------
+     95.1      920,674,922          6  153,445,820.3  139,649,019.5  137,502,624  218,688,558  32,152,786.9  topk_naive(const float *, vs_hit *, long, int, int)               
+      4.9       47,477,293          6    7,912,882.2    6,488,416.0    6,402,082   14,649,783   3,309,370.0  score_tiled(const float *, const float *, float *, long, int, int)
+
+### build v1_tiled_td32_rq4_rn4
+v1_tiled_td32_rq4_rn4 status=OK verify=PASS recall=1.0000 median=143.062 ms min=143.041 ms qps=447.4 gflops=114.5 gbps=3.6 ws=244.1 MB
+### kernel times: v1_tiled_td32_rq4_rn4
+Generating SQLite file /tmp/t04_v1_tiled_td32_rq4_rn4.sqlite from /tmp/t04_v1_tiled_td32_rq4_rn4.nsys-rep
+Processing [/tmp/t04_v1_tiled_td32_rq4_rn4.sqlite] with [/opt/nvidia/nsight-compute/2025.3.1/host/target-linux-x64/reports/cuda_gpu_kern_sum.py]... 
+
+ ** CUDA GPU Kernel Summary (cuda_gpu_kern_sum):
+
+ Time (%)  Total Time (ns)  Instances    Avg (ns)       Med (ns)      Min (ns)     Max (ns)    StdDev (ns)                                  Name                               
+ --------  ---------------  ---------  -------------  -------------  -----------  -----------  ------------  ------------------------------------------------------------------
+     95.5      935,470,758          6  155,911,793.0  137,492,336.0  137,485,552  247,401,061  44,821,100.1  topk_naive(const float *, vs_hit *, long, int, int)               
+      4.5       44,273,568          6    7,378,928.0    6,308,117.0    6,304,933   12,702,760   2,608,173.5  score_tiled(const float *, const float *, float *, long, int, int)
+
+### build v1_tiled_td16_rq2_rn2
+v1_tiled_td16_rq2_rn2 status=OK verify=PASS recall=1.0000 median=151.479 ms min=148.888 ms qps=422.5 gflops=108.2 gbps=3.4 ws=244.1 MB
+### kernel times: v1_tiled_td16_rq2_rn2
+Generating SQLite file /tmp/t04_v1_tiled_td16_rq2_rn2.sqlite from /tmp/t04_v1_tiled_td16_rq2_rn2.nsys-rep
+Processing [/tmp/t04_v1_tiled_td16_rq2_rn2.sqlite] with [/opt/nvidia/nsight-compute/2025.3.1/host/target-linux-x64/reports/cuda_gpu_kern_sum.py]... 
+
+ ** CUDA GPU Kernel Summary (cuda_gpu_kern_sum):
+
+ Time (%)  Total Time (ns)  Instances    Avg (ns)       Med (ns)      Min (ns)     Max (ns)    StdDev (ns)                                  Name                               
+ --------  ---------------  ---------  -------------  -------------  -----------  -----------  ------------  ------------------------------------------------------------------
+     92.0      912,145,647          6  152,024,274.5  141,232,966.0  137,554,256  206,722,959  26,978,698.1  topk_naive(const float *, vs_hit *, long, int, int)               
+      8.0       78,898,928          6   13,149,821.3   10,949,907.5   10,801,207   23,453,792   5,062,982.2  score_tiled(const float *, const float *, float *, long, int, int)
+
+### build v1_tiled_td16_rq8_rn4
+v1_tiled_td16_rq8_rn4 status=OK verify=PASS recall=1.0000 median=145.462 ms min=144.632 ms qps=440.0 gflops=112.6 gbps=3.5 ws=244.1 MB
+### kernel times: v1_tiled_td16_rq8_rn4
+Generating SQLite file /tmp/t04_v1_tiled_td16_rq8_rn4.sqlite from /tmp/t04_v1_tiled_td16_rq8_rn4.nsys-rep
+Processing [/tmp/t04_v1_tiled_td16_rq8_rn4.sqlite] with [/opt/nvidia/nsight-compute/2025.3.1/host/target-linux-x64/reports/cuda_gpu_kern_sum.py]... 
+
+ ** CUDA GPU Kernel Summary (cuda_gpu_kern_sum):
+
+ Time (%)  Total Time (ns)  Instances    Avg (ns)       Med (ns)      Min (ns)     Max (ns)    StdDev (ns)                                  Name                               
+ --------  ---------------  ---------  -------------  -------------  -----------  -----------  ------------  ------------------------------------------------------------------
+     94.2      926,806,043          6  154,467,673.8  138,196,919.5  136,470,193  236,522,724  40,222,811.2  topk_naive(const float *, vs_hit *, long, int, int)               
+      5.8       57,186,959          6    9,531,159.8    8,171,133.5    8,121,951   16,347,227   3,339,480.6  score_tiled(const float *, const float *, float *, long, int, int)
+
+### build v1_tiled_td16_rq4_rn8
+v1_tiled_td16_rq4_rn8 status=OK verify=PASS recall=1.0000 median=141.745 ms min=141.736 ms qps=451.5 gflops=115.6 gbps=3.6 ws=244.1 MB
+### kernel times: v1_tiled_td16_rq4_rn8
+Generating SQLite file /tmp/t04_v1_tiled_td16_rq4_rn8.sqlite from /tmp/t04_v1_tiled_td16_rq4_rn8.nsys-rep
+Processing [/tmp/t04_v1_tiled_td16_rq4_rn8.sqlite] with [/opt/nvidia/nsight-compute/2025.3.1/host/target-linux-x64/reports/cuda_gpu_kern_sum.py]... 
+
+ ** CUDA GPU Kernel Summary (cuda_gpu_kern_sum):
+
+ Time (%)  Total Time (ns)  Instances    Avg (ns)       Med (ns)      Min (ns)     Max (ns)    StdDev (ns)                                  Name                               
+ --------  ---------------  ---------  -------------  -------------  -----------  -----------  ------------  ------------------------------------------------------------------
+     96.0      883,639,593          6  147,273,265.5  136,643,059.5  136,434,296  190,555,443  21,605,451.7  topk_naive(const float *, vs_hit *, long, int, int)               
+      4.0       36,499,614          6    6,083,269.0    5,327,506.0    5,303,970    9,423,072   1,647,334.1  score_tiled(const float *, const float *, float *, long, int, int)
+
+### build v1_tiled_td16_rq8_rn8
+v1_tiled_td16_rq8_rn8 status=OK verify=PASS recall=1.0000 median=143.549 ms min=142.872 ms qps=445.8 gflops=114.1 gbps=3.6 ws=244.1 MB
+### kernel times: v1_tiled_td16_rq8_rn8
+Generating SQLite file /tmp/t04_v1_tiled_td16_rq8_rn8.sqlite from /tmp/t04_v1_tiled_td16_rq8_rn8.nsys-rep
+Processing [/tmp/t04_v1_tiled_td16_rq8_rn8.sqlite] with [/opt/nvidia/nsight-compute/2025.3.1/host/target-linux-x64/reports/cuda_gpu_kern_sum.py]... 
+
+ ** CUDA GPU Kernel Summary (cuda_gpu_kern_sum):
+
+ Time (%)  Total Time (ns)  Instances    Avg (ns)       Med (ns)      Min (ns)     Max (ns)    StdDev (ns)                                  Name                               
+ --------  ---------------  ---------  -------------  -------------  -----------  -----------  ------------  ------------------------------------------------------------------
+     95.3      914,371,538          6  152,395,256.3  139,299,659.0  136,911,684  215,193,723  30,963,138.7  topk_naive(const float *, vs_hit *, long, int, int)               
+      4.7       45,588,003          6    7,598,000.5    6,155,789.5    6,079,087   12,055,297   2,479,263.3  score_tiled(const float *, const float *, float *, long, int, int)
+
+### build v1_tiled_td8_rq8_rn8
+v1_tiled_td8_rq8_rn8 status=OK verify=PASS recall=1.0000 median=143.812 ms min=143.588 ms qps=445.0 gflops=113.9 gbps=3.6 ws=244.1 MB
+### kernel times: v1_tiled_td8_rq8_rn8
+Generating SQLite file /tmp/t04_v1_tiled_td8_rq8_rn8.sqlite from /tmp/t04_v1_tiled_td8_rq8_rn8.nsys-rep
+Processing [/tmp/t04_v1_tiled_td8_rq8_rn8.sqlite] with [/opt/nvidia/nsight-compute/2025.3.1/host/target-linux-x64/reports/cuda_gpu_kern_sum.py]... 
+
+ ** CUDA GPU Kernel Summary (cuda_gpu_kern_sum):
+
+ Time (%)  Total Time (ns)  Instances    Avg (ns)       Med (ns)      Min (ns)     Max (ns)    StdDev (ns)                                  Name                               
+ --------  ---------------  ---------  -------------  -------------  -----------  -----------  ------------  ------------------------------------------------------------------
+     94.8      900,235,304          6  150,039,217.3  138,801,863.5  136,788,136  202,582,345  25,979,246.8  topk_naive(const float *, vs_hit *, long, int, int)               
+      5.2       49,540,260          6    8,256,710.0    6,936,938.5    6,806,494   14,376,873   3,011,604.2  score_tiled(const float *, const float *, float *, long, int, int)
+
+### build v1_tiled_td32_rq8_rn8
+v1_tiled_td32_rq8_rn8 status=OK verify=PASS recall=1.0000 median=148.445 ms min=147.511 ms qps=431.1 gflops=110.4 gbps=3.4 ws=244.1 MB
+### kernel times: v1_tiled_td32_rq8_rn8
+Generating SQLite file /tmp/t04_v1_tiled_td32_rq8_rn8.sqlite from /tmp/t04_v1_tiled_td32_rq8_rn8.nsys-rep
+Processing [/tmp/t04_v1_tiled_td32_rq8_rn8.sqlite] with [/opt/nvidia/nsight-compute/2025.3.1/host/target-linux-x64/reports/cuda_gpu_kern_sum.py]... 
+
+ ** CUDA GPU Kernel Summary (cuda_gpu_kern_sum):
+
+ Time (%)  Total Time (ns)  Instances    Avg (ns)       Med (ns)      Min (ns)     Max (ns)    StdDev (ns)                                  Name                               
+ --------  ---------------  ---------  -------------  -------------  -----------  -----------  ------------  ------------------------------------------------------------------
+     91.7      890,952,132          6  148,492,022.0  138,162,805.5  136,856,404  199,799,873  25,189,274.1  topk_naive(const float *, vs_hit *, long, int, int)               
+      8.3       80,371,345          6   13,395,224.2   11,986,516.0   11,848,328   20,269,760   3,371,687.9  score_tiled(const float *, const float *, float *, long, int, int)
+
+[exit 0]

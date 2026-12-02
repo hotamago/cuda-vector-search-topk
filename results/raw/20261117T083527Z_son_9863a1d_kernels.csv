@@ -1,0 +1,3 @@
+impl,config,Time (%),Total Time (ns),Instances,Avg (ns),Med (ns),Min (ns),Max (ns),StdDev (ns),Name
+v1_tiled,"n 1000000 d 128 b 1 k 10",95.2,811859560,6,135309926.7,114434019.5,114399684,219419692,42001750.5,"topk_naive(const float *, vs_hit *, long, int, int)"
+v1_tiled,"n 1000000 d 128 b 1 k 10",4.8,40748913,6,6791485.5,5182521.0,5160106,13839693,3478443.8,"score_tiled(const float *, const float *, float *, long, int, int)"

@@ -1,0 +1,116 @@
+%==============================================================================
+%  GPU Vector Search \& Top-K – Báo cáo BTL IT5408 (Tính toán hiệu năng cao)
+%  Style: HUST đỏ/trắng (theo template báo cáo của nhóm).
+%  Biên dịch bằng XeLaTeX (Overleaf: Menu -> Compiler -> XeLaTeX) hoặc `tectonic main.tex`.
+%==============================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\usepackage[vietnamese,english]{babel}
+% font files ship with TeX Live / Overleaf / tectonic (portable, no system fonts needed)
+\setmainfont{texgyretermes}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
+  ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\setsansfont{texgyreheros}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
+  ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\setmonofont{texgyrecursor}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
+  ItalicFont=*-italic, BoldItalicFont=*-bolditalic, Scale=MatchLowercase]
+
+\usepackage{microtype}
+\usepackage[a4paper,margin=2.0cm,headheight=15pt]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{booktabs,multirow,tabularx,makecell,array}
+\usepackage{caption,subcaption}
+\usepackage{enumitem}
+\usepackage{needspace}
+\usepackage{listings}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true]{hyperref}
+\usepackage{xurl}
+
+%------------------------------------------------------------------ HUST colours
+\definecolor{hustred}{HTML}{A31621}
+\definecolor{hustdark}{HTML}{5C0A14}
+\definecolor{codebg}{HTML}{FBF7F7}
+\definecolor{codegray}{HTML}{6E6E6E}
+\definecolor{codestr}{HTML}{2A6F5A}
+\hypersetup{linkcolor=hustdark,urlcolor=hustred,citecolor=hustdark}
+
+%------------------------------------------------------------------ section look
+\titleformat{\section}
+  {\Large\bfseries\color{hustred}}{\thesection}{0.6em}{}
+  [{\vspace{-0.4ex}{\color{hustred}\titlerule[1.1pt]}}]
+\titleformat{\subsection}
+  {\large\bfseries\color{hustdark}}{\thesubsection}{0.5em}{}
+\titleformat{\subsubsection}
+  {\normalsize\bfseries\color{hustdark}}{\thesubsubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{1.5ex plus .2ex}{0.8ex}
+
+%------------------------------------------------------------------ headers
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{hustdark}\textbf{GPU Vector Search}\;\textcolor{hustred}{\textbar}\;
+  Top-K song song bằng CUDA}
+\fancyhead[R]{\small\color{hustdark}Báo cáo BTL IT5408}
+\fancyfoot[C]{\small\color{hustdark}\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{hustred}\leaders\hrule height 1pt\hfill}}
+\renewcommand{\footrulewidth}{0pt}
+
+%------------------------------------------------------------------ code, captions, lists
+\lstset{
+  basicstyle=\ttfamily\small, keywordstyle=\color{hustred}\bfseries,
+  commentstyle=\color{codegray}\itshape, stringstyle=\color{codestr},
+  backgroundcolor=\color{codebg}, frame=single, rulecolor=\color{hustred!55},
+  framesep=6pt, xleftmargin=10pt, xrightmargin=6pt, aboveskip=1.1em, belowskip=0.6em,
+  showstringspaces=false, breaklines=true, columns=fullflexible, keepspaces=true,
+}
+\captionsetup{font=small,labelfont={bf,color=hustdark},skip=4pt}
+\setlength{\parskip}{0.25em}
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{3em}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{6pt plus 2pt minus 2pt}
+\setlist{itemsep=1pt,topsep=2pt}
+\graphicspath{{figures/}}
+\newcommand{\best}[1]{\textbf{#1}}
+% expandable \input for generated table bodies (plain \input breaks \bottomrule after it)
+\makeatletter\newcommand{\inputtable}[1]{\@@input #1 }\makeatother
+
+% Numbers not measured yet stay visible; replace every one before publishing.
+\newcommand{\todo}[1]{\textcolor{red}{\textbf{[TODO: #1]}}}
+\newcommand{\placeholder}[1]{\begin{center}\fbox{\parbox{0.8\linewidth}{\centering\textcolor{red}{\textbf{Chưa có số liệu:} #1}}}\end{center}}
+% \resulttable{file}{colspec}{header}{caption}, \resultfig{file}{width}{caption}
+\newcommand{\resulttable}[4]{\IfFileExists{tables/#1.tex}{%
+  \begin{table}[htbp]\centering\caption{#4}\begin{tabular}{#2}\toprule #3\\\midrule
+  \inputtable{tables/#1.tex}\bottomrule\end{tabular}\end{table}}{\placeholder{#4}}}
+\newcommand{\resultfig}[3]{\IfFileExists{figures/#1}{%
+  \begin{figure}[htbp]\centering\includegraphics[width=#2\linewidth]{#1}\caption{#3}\end{figure}}{\placeholder{#3}}}
+
+%==============================================================================
+\begin{document}
+\selectlanguage{vietnamese}
+
+\input{sections/titlepage}
+
+\pagenumbering{roman}
+\input{sections/abstract}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+
+\input{sections/introduction}
+\input{sections/related}
+\input{sections/model}
+\input{sections/parallel}
+\input{sections/results}
+\input{sections/conclusion}
+\input{sections/contribution}
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+\end{document}

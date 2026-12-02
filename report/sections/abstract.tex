@@ -1,0 +1,18 @@
+\section*{Tóm tắt}
+Tìm kiếm $K$ vector tương đồng nhất là bước lõi của tìm kiếm ngữ nghĩa và RAG. Báo cáo trình bày một
+chuỗi cài đặt tự xây dựng bằng C và CUDA cho bài toán tìm kiếm chính xác, không dùng thư viện tính toán
+có sẵn: từ baseline tuần tự, qua tính điểm dùng shared memory, chọn Top-K phân cấp bằng parallel
+reduction, đến gộp kernel để không ghi ma trận điểm ra bộ nhớ toàn cục. Phân tích roofline dự đoán việc
+gộp kernel đưa bài toán từ vùng giới hạn băng thông sang vùng giới hạn tính toán ở batch vừa. Tại cấu
+hình chuẩn $N=10^6, D=128, B=64, K=10$ trên GPU NVIDIA Tesla T4, phiên bản gộp kernel
+(\texttt{v3\_fused}) mất 10,16~ms, nhanh hơn \textbf{26,3 lần} so với baseline CPU đã tối ưu chạy một
+luồng (267,24~ms) và 817 lần so với baseline tuần tự (8304,59~ms), đạt 1,6~TFLOPS. Các phiên bản FP32
+đạt kiểm chứng với đáp án FP64 và recall 1,000 ở mọi cấu hình benchmark E1--E7; phiên bản lưu cơ sở dữ
+liệu ở FP16 (\texttt{v4\_half}) đạt recall từ 0,988 đến 1,000 với sai số có chặn. Thời gian theo batch có
+đúng hình dạng hai vùng mà roofline dự đoán, nhưng các kernel đều cách xa trần: cổ chai không ở băng thông
+DRAM mà nhiều khả năng nằm trong SM và ở giới hạn công suất 70~W. Lợi ích đo được của gộp kernel là
+workspace cố định 0,78~MiB thay vì tăng theo $N$, cùng tốc độ tốt hơn ở batch rất nhỏ và rất lớn.
+Phiên bản \texttt{v5\_stream} chép cơ sở dữ liệu từ bộ nhớ host theo chunk qua nhiều stream, nên tìm
+được trên 18,4~GB dữ liệu, lớn hơn bộ nhớ một T4. Ở batch nhỏ nó bị giới hạn bởi đường truyền (khoảng
+10,8~GB/s); ở $B = 1024$ hai GPU nhanh hơn một GPU 1,9 lần.
+\vspace{0.4em}

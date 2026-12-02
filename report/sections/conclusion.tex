@@ -1,0 +1,29 @@
+\section{Kết luận}
+Báo cáo trình bày thiết kế, cài đặt và đánh giá chuỗi giải pháp tìm kiếm vector chính xác và Top-K
+trên GPU Tesla T4 bằng CUDA, viết từ đầu không dùng thư viện ngoài. Kết quả chính:
+
+\begin{enumerate}[leftmargin=*,itemsep=0.5pt,topsep=1pt,parsep=0pt]
+  \item Tại E1 ($N=10^6, D=128, B=64, K=10$), \texttt{v3\_fused} mất 10,16~ms, nhanh hơn
+  \textbf{26,3$\times$} \texttt{cpu\_opt} và 817$\times$ \texttt{cpu\_seq}, đạt 1,6~TFLOPS.
+  \item Mỗi phiên bản gỡ một nút thắt đo được: tiling shared memory tăng tốc tính điểm 63$\times$
+  (\texttt{v1\_tiled}); Top-K phân cấp bằng mạng trộn bitonic giảm cổ chai Amdahl (\texttt{v2\_blocktopk});
+  gộp kernel và lọc ngưỡng trên thanh ghi (\texttt{v3\_fused}).
+  \item Workspace \texttt{v3\_fused} cố định 0,78~MiB với mọi $N$ (lược đồ tách tăng tới 2,4~GiB tại
+  $N=10^7$ và 3,8~GiB tại $B=1024$).
+  \item Lưu cơ sở dữ liệu FP16 (\texttt{v4\_half}) giữ recall 0,988--1,000 với sai số có chặn, nhưng
+  không nhanh hơn \texttt{v3\_fused} tại E1, vì ở đó kernel không bị giới hạn bởi băng thông DRAM (mức
+  nhanh hơn 9--14\% ở một số cấu hình chỉ đo một lần, nhỏ hơn mức dao động giữa các lần đo).
+  \item Thời gian theo batch có đúng hình dạng hai vùng của roofline, nhưng tại E1 cả hai lược đồ cách xa
+  trần: cổ chai không ở băng thông DRAM mà nhiều khả năng nằm trong SM và ở giới hạn công suất 70~W.
+  \item \texttt{v5\_stream} tìm chính xác trên cơ sở dữ liệu 18,4~GB, lớn hơn bộ nhớ một T4, với
+  0,75~GiB bộ nhớ trên mỗi GPU. Ở batch nhỏ nó bị giới hạn bởi đường truyền (khoảng 10,8~GB/s, chậm hơn
+  v3 có dữ liệu sẵn 5,5$\times$ tại $B=64$); ở $B = 1024$ khoảng hai phần ba thời gian chép được che và
+  hai GPU nhanh hơn một GPU 1,9$\times$, nhưng ở batch nhỏ hai GPU không nhanh hơn vì tổng tốc độ chép
+  vẫn chỉ khoảng 10,8~GB/s.
+\end{enumerate}
+
+\paragraph{Hạn chế và hướng phát triển.} Đề tài chỉ giải bài toán chính xác $O(N)$ trên Tesla T4 (trần
+70~W làm xung nhịp dao động, các lần đo lệch nhau tới 1,5--1,7$\times$) và chưa có số đo bộ đếm Nsight Compute; E8 chỉ đo
+được trên một máy có hai GPU chung host bridge. Hướng phát triển gồm chỉ mục xấp xỉ (IVF-PQ, HNSW),
+chép dữ liệu FP16 trong \texttt{v5\_stream} để giảm một nửa lưu lượng PCIe ở batch nhỏ, và Tensor Core
+(WMMA, FP16) cùng \texttt{cuda::memcpy\_async} trên Ampere/Hopper.

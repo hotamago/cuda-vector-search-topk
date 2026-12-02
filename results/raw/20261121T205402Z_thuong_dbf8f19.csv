@@ -1,0 +1,9 @@
+timestamp,git_sha,member,device,impl,n,d,b,k,dist,seed,data,warmup,iters,h2d_ms,ms_min,ms_median,ms_max,qps,gflops,gbps,workspace_mb,recall,verified,status
+2026-11-21T20:53:14Z,dbf8f19,thuong,"cpu",cpu_seq,1000000,128,64,10,gauss,42,synthetic,0,3,0.0000,8219.1794,8304.5897,8401.5242,7.71,1.97,0.06,0.00,1.000000,PASS,OK
+2026-11-21T20:53:19Z,dbf8f19,thuong,"cpu",cpu_opt,1000000,128,64,10,gauss,42,synthetic,0,3,0.0000,263.5993,267.2442,274.0038,239.48,61.31,1.92,0.00,1.000000,PASS,OK
+2026-11-21T20:53:31Z,dbf8f19,thuong,"Tesla T4",v0_naive,1000000,128,64,10,gauss,42,synthetic,3,10,110.8265,489.1293,491.8056,496.1562,130.13,33.31,1.04,244.14,1.000000,PASS,OK
+2026-11-21T20:53:33Z,dbf8f19,thuong,"Tesla T4",v1_tiled,1000000,128,64,10,gauss,42,synthetic,3,10,119.0981,144.5048,144.5424,147.2174,442.78,113.35,3.54,244.14,1.000000,PASS,OK
+2026-11-21T20:53:34Z,dbf8f19,thuong,"Tesla T4",v2_blocktopk,1000000,128,64,10,gauss,42,synthetic,3,10,118.3086,23.7324,24.6323,25.6862,2598.21,665.14,20.79,244.74,1.000000,PASS,OK
+2026-11-21T20:53:34Z,dbf8f19,thuong,"Tesla T4",v3_fused,1000000,128,64,10,gauss,42,synthetic,3,10,120.2692,6.9548,10.1619,11.6558,6298.05,1612.30,50.39,0.78,1.000000,PASS,OK
+2026-11-21T20:53:34Z,dbf8f19,thuong,"Tesla T4",v4_half,1000000,128,64,10,gauss,42,synthetic,3,10,120.8730,6.4517,9.3316,9.5675,6858.39,1755.75,54.87,244.92,1.000000,PASS,OK
+2026-11-21T20:53:34Z,dbf8f19,thuong,"Tesla T4",v5_stream,1000000,128,64,10,gauss,42,synthetic,3,10,0.0000,0.0000,0.0000,0.0000,0.00,0.00,0.00,0.00,0.000000,SKIP,NOT_IMPLEMENTED

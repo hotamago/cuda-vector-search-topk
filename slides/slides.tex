@@ -1,0 +1,427 @@
+%==============================================================================
+%  GPU Vector Search \& Top-K – Slide thuyết trình BTL IT5408 (Tính toán hiệu năng cao)
+%  Beamer 16:9, style HUST đỏ/trắng (theo template slide của nhóm).
+%  Biên dịch bằng XeLaTeX (Overleaf: Menu -> Compiler -> XeLaTeX) hoặc `tectonic slides.tex`.
+%  Hình trong figures/ do scripts/make_figures.py sinh ra từ results/raw/.
+%==============================================================================
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usepackage{fontspec}
+\setmainfont{texgyreheros}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
+  ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\setsansfont{texgyreheros}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
+  ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\setmonofont{texgyrecursor}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
+  ItalicFont=*-italic, BoldItalicFont=*-bolditalic, Scale=MatchLowercase]
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,fit,backgrounds}
+\graphicspath{{figures/}}
+
+%------------------------------------------------------------------ HUST colours
+\definecolor{hustred}{HTML}{A31621}
+\definecolor{hustdark}{HTML}{5C0A14}
+\definecolor{softgray}{HTML}{8A8A8A}
+\definecolor{goodgreen}{HTML}{2A6F5A}
+
+%------------------------------------------------------------------ beamer theme
+\usetheme{default}
+\useinnertheme{rectangles}
+\setbeamercolor{structure}{fg=hustred}
+\setbeamercolor{frametitle}{fg=hustred}
+\setbeamercolor{title}{fg=hustred}
+\setbeamercolor{itemize item}{fg=hustred}
+\setbeamercolor{itemize subitem}{fg=hustdark}
+\setbeamercolor{enumerate item}{fg=hustred}
+\setbeamercolor{block title}{bg=hustred,fg=white}
+\setbeamercolor{block body}{bg=hustred!6,fg=black}
+\setbeamercolor{alerted text}{fg=hustred}
+\setbeamerfont{frametitle}{series=\bfseries}
+\setbeamerfont{title}{series=\bfseries}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize item}{\small\raise0.2pt\hbox{\textcolor{hustred}{\textbullet}}}
+\setbeamertemplate{itemize subitem}{\footnotesize\textcolor{hustdark}{--}}
+
+\setbeamertemplate{frametitle}{%
+  \vskip0.5ex%
+  \begin{beamercolorbox}[wd=\paperwidth,leftskip=0.9em,rightskip=0.9em]{frametitle}%
+    {\usebeamerfont{frametitle}\normalsize\insertframetitle}\par%
+    \vskip0.25ex{\color{hustred}\hrule height 0.8pt}%
+  \end{beamercolorbox}%
+  \vskip0.2ex%
+}
+\setbeamertemplate{footline}{%
+  \hbox{%
+    \begin{beamercolorbox}[wd=.5\paperwidth,ht=1.6ex,dp=0.8ex,leftskip=1em]{}%
+      {\tiny\color{hustdark}\textbf{GPU Vector Search}\;\textcolor{hustred}{\textbar}\;Top-K song song bằng CUDA}%
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.5\paperwidth,ht=1.6ex,dp=0.8ex,rightskip=1em]{}%
+      \hfill{\tiny\color{hustdark}\insertframenumber\,/\,\inserttotalframenumber}%
+    \end{beamercolorbox}%
+  }%
+  \vskip1.5pt%
+}
+
+\newcolumntype{R}{>{\raggedleft\arraybackslash}X}
+\newcommand{\best}[1]{\textbf{\color{hustred}#1}}
+\newcommand{\todo}[1]{\textcolor{red}{\textbf{[TODO: #1]}}}
+\newcommand{\resultfig}[2]{\IfFileExists{figures/#1}{\includegraphics[width=#2\linewidth]{#1}}{\begin{center}\fbox{\textcolor{red}{Chưa có số liệu: \detokenize{#1}}}\end{center}}}
+\makeatletter\newcommand{\inputtable}[1]{\@@input #1 }\makeatother
+\newcommand{\takeaway}[1]{{\footnotesize\itshape\color{hustdark}\textbf{Ý chính.} #1\par}}
+
+\title{GPU Vector Search: Tăng tốc tìm kiếm Top-K bằng CUDA}
+\date{\small Hà Nội, tháng 11 năm 2026}
+
+\begin{document}
+
+{
+\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \centering
+  {\color{hustred}\rule{\textwidth}{2pt}}\\[0.8ex]
+  {\footnotesize\bfseries ĐẠI HỌC BÁCH KHOA HÀ NỘI}\\[0.2ex]
+  {\scriptsize\itshape Trường Công nghệ Thông tin và Truyền thông}\\[1.0ex]
+  \includegraphics[height=1.6cm]{hust_logo.png}\\[0.8ex]
+  {\Large\bfseries\color{hustred} GPU Vector Search}\\[0.3ex]
+  {\large\bfseries Tăng tốc tìm kiếm Top-K vector tương đồng bằng CUDA}\\[0.8ex]
+  {\color{hustred}\rule{0.8\textwidth}{0.8pt}}\\[0.8ex]
+  {\scriptsize
+  \begin{tabular}{@{}r@{\hskip 1em}l@{\hskip 2em}l@{}}
+  \textbf{Thực hiện} & Nguyễn Hoàng Sơn & Nguyễn Hoàng Thương \\
+                  & Nguyễn Anh Tuấn Tùng & Tạ Ngọc Tú \\
+                  & Trần Đức Chính & Đỗ Thành Long \\
+  \textbf{Học phần} & \multicolumn{2}{l}{IT5408 -- Tính toán hiệu năng cao} \\
+  \end{tabular}}\\[0.6ex]
+  {\color{hustred}\rule{\textwidth}{2pt}}
+\end{frame}
+}
+
+\begin{frame}{Nội dung}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \textbf{\color{hustred}I. Bài toán}
+      \begin{itemize}\item Vì sao cần Top-K nhanh \item Mô hình toán \item Phân tích roofline\end{itemize}
+      \vspace{0.5em}
+      \textbf{\color{hustred}II. Thiết kế song song}
+      \begin{itemize}\item Chuỗi phiên bản \& CPU tối ưu \item Tiling (v1) \& Top-K phân cấp (v2) \item Gộp kernel (v3), FP16 (v4) \& vượt VRAM (v5)\end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \textbf{\color{hustred}III. Thực nghiệm}
+      \begin{itemize}\item Giao thức \& Kết quả E1 \item Mở rộng ($N$, $K$) \& Roofline \item Độ nhạy $D$, phân bố \& Dữ liệu thật E7 \item Vượt VRAM, 1 và 2 GPU (E8)\end{itemize}
+      \vspace{0.5em}
+      \textbf{\color{hustred}IV. Tổng kết}
+      \begin{itemize}\item Kết luận \& Hạn chế \item Phân công \& Đóng góp\end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Bài toán: tìm $K$ vector gần nhất}
+  \begin{itemize}\setlength\itemsep{0.5em}
+    \item Lõi của tìm kiếm ngữ nghĩa và RAG: so câu hỏi với toàn bộ kho embedding.
+    \item Đầu vào: $X \in \mathbb{R}^{N\times D}$, $Q \in \mathbb{R}^{B\times D}$, chuẩn hoá L2.
+    \item Đầu ra: $K$ cặp (score, index) tốt nhất cho mỗi truy vấn, kết quả \textbf{chính xác}.
+    \item $N=10^6$, $D=128$, $B=64$: khoảng 16 tỉ phép tính cho một batch.
+    \item Ràng buộc: tự cài đặt, không dùng cuBLAS, Thrust, FAISS.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Mô hình toán}
+  \[ S = QX^\top, \qquad S_{b,i} = \sum_{j=1}^{D} Q_{b,j}X_{i,j} \]
+  \begin{block}{Top-K có tính kết hợp}
+    \[ \mathrm{TopK}(A\cup B) = \mathrm{TopK}\big(\mathrm{TopK}(A)\cup\mathrm{TopK}(B)\big) \]
+  \end{block}
+  \vspace{0.4em}
+  \begin{itemize}
+    \item Vì vậy Top-K song song hoá được bằng cây reduction.
+    \item Thứ tự toàn phần (score, rồi index) làm đáp án duy nhất.
+    \item Số lần cập nhật kỳ vọng chỉ $K(1+\ln(N/K))$: lọc bằng ngưỡng rất hiệu quả.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Roofline dự đoán gì?}
+  \[ I_{\text{ghi }S} = \frac{BD}{2D+4B} \qquad\qquad I_{\text{gộp}} = \frac{B}{2} \]
+  \begin{itemize}\setlength\itemsep{0.5em}
+    \item T4: 8,1 TFLOPS, 320 GB/s, điểm gãy khoảng 25,3 FLOP/byte.
+    \item $D=128$, $B=64$: ghi $S$ cho $I=16$ (giới hạn băng thông).
+    \item Gộp kernel cho $I=32$ (giới hạn tính toán).
+  \end{itemize}
+  \vspace{0.3em}
+  \takeaway{Giả thuyết cần kiểm chứng: gộp kernel đưa bài toán qua điểm gãy roofline.}
+\end{frame}
+
+\begin{frame}{Chuỗi phiên bản và Baseline CPU tối ưu}
+  \scriptsize\centering
+  \begin{tabular}{@{}lll@{}}\toprule
+  Phiên bản & Tính điểm & Chọn Top-K \\\midrule
+  \texttt{cpu\_seq} & Tuần tự & Heap \\
+  \texttt{cpu\_opt} & Blocking, nhiều accumulator & Heap và ngưỡng \\
+  \texttt{v0\_naive} & Mỗi thread một cặp & Mỗi thread một truy vấn \\
+  \texttt{v1\_tiled} & Shared memory, register blocking & Như v0 \\
+  \texttt{v2\_blocktopk} & Như v1 & Thread, block, grid \\
+  \texttt{v3\_fused} & Gộp với bước chọn & Ngưỡng theo block \\
+  \texttt{v4\_half} & Như v3, nạp $X$ dạng FP16 & Như v3 \\
+  \texttt{v5\_stream} & v3 trên từng chunk chép từ host & Trộn theo chunk, 1 hoặc 2 GPU \\
+  \bottomrule\end{tabular}
+  \vspace{0.5em}
+  \begin{flushleft}\footnotesize
+    \textbf{Baseline \texttt{cpu\_opt} (1 luồng, không BLAS):} vi nhân $6\times 16$ giữ 96 biến tích luỹ trong 12 thanh ghi AVX2; panel $Q$ ($D\times 16$, 8~KB) ở L1, ô $X$ 128~KB ở L2; lọc ngưỡng vector hoá $\implies$ \best{267,24~ms} tại E1 (nhanh hơn \texttt{cpu\_seq} 31,1$\times$).
+  \end{flushleft}
+\end{frame}
+
+\begin{frame}{Tính điểm bằng tiling (\texttt{v1\_tiled})}
+  \begin{columns}[c]
+    \begin{column}{0.48\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=0.68, every node/.style={font=\tiny}]
+        \draw[fill=hustred!10,draw=hustred] (0,2.2) rectangle (1.2,4.2) node[midway,align=center] {$Q_{\text{tile}}$\\$64\times 16$};
+        \draw[fill=hustred!10,draw=hustred] (1.8,4.4) rectangle (4.2,5.4) node[midway,align=center] {$X^\top_{\text{tile}}$ ($16\times 64$)};
+        \draw[fill=hustred!4,draw=hustdark] (1.8,2.2) rectangle (4.2,4.2);
+        \draw[fill=hustred!30,draw=hustred,thick] (2.5,2.7) rectangle (3.3,3.5) node[midway] {$4\times 4$};
+        \node[below,hustdark] at (3.0,2.2) {Ô $S$: $64\times 64$ (block $16\times 16$)};
+        \draw[->,thick,hustred] (1.2,3.1) -- (2.5,3.1);
+        \draw[->,thick,hustred] (2.9,4.4) -- (2.9,3.5);
+        \node[align=center,softgray] at (3.0,0.9) {Shared memory \texttt{[16][65]}\\tránh xung đột bank};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \footnotesize
+      \begin{itemize}\setlength\itemsep{0.35em}
+        \item Giảm đọc global $2D \to D/32$ (32$\times$); đọc shared memory $0,5$ lần/FMA.
+        \item Khảo sát 9 bộ tile: giữ $T_D=16$, vi ô $4\times 4$ (5,54~ms; bộ $4\times 8$ đạt 5,33~ms nhưng gắn $B=64$).
+        \item Kernel tính điểm nhanh \best{63$\times$} (348,4 $\to$ 5,54~ms), đạt 2,96~TFLOPS.
+        \item Tổng chỉ giảm 3,4$\times$ (144,54~ms) vì chọn Top-K tuần tự chiếm 96\% (giới hạn Amdahl).
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Top-K phân cấp (\texttt{v2\_blocktopk})}
+  \begin{columns}[c]
+    \begin{column}{0.52\textwidth}
+      \footnotesize
+      \begin{itemize}\setlength\itemsep{0.35em}
+        \item Chia $S$ mỗi truy vấn thành $G=\lceil N/8192\rceil$ đoạn; đệm $(-\infty, 2^{31}-1)$ tới $C=2^{\lceil\log_2 K\rceil}$.
+        \item Trộn bitonic $C_i=\max_{\succ}(A_i, B_{C-1-i})$ qua shared memory theo cây reduction.
+        \item Tại E1: còn \best{24,63~ms} (nhanh hơn v1 5,9$\times$; workspace 244,7~MiB).
+        \item Giới hạn: $K>256$ không hỗ trợ; tại $K=256$ ($T=8$ thread), \texttt{block\_topk} mất 3,84~s (99,1\%).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=0.72, every node/.style={font=\tiny,align=center}]
+        \node[draw=hustdark,fill=hustred!8,rounded corners=2pt,minimum width=1.6cm] (t1) at (-1.65,3.0) {Thread $0\dots T-1$\\Top-K cục bộ};
+        \node[draw=hustdark,fill=hustred!8,rounded corners=2pt,minimum width=1.6cm] (t2) at (1.65,3.0) {Đoạn $8192$ điểm\\thứ tự \texttt{vs\_better}};
+        \node[draw=hustred,fill=hustred!18,rounded corners=2pt,minimum width=3.4cm] (blk) at (0,1.6) {Block \texttt{block\_topk}\\Cây trộn bitonic (shared mem)};
+        \node[draw=goodgreen,fill=goodgreen!15,rounded corners=2pt,minimum width=3.4cm] (grd) at (0,0.2) {Grid \texttt{final\_topk}\\1 block/truy vấn ($GK \to K$)};
+        \draw[->,thick,hustdark] (t1) -- (blk);
+        \draw[->,thick,hustdark] (t2) -- (blk);
+        \draw[->,thick,hustred] (blk) -- (grd);
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Gộp kernel (\texttt{v3\_fused})}
+  \centering
+  \begin{tikzpicture}[scale=0.75, every node/.style={font=\tiny,align=center}]
+    \node[draw=hustdark,fill=hustred!8,rounded corners=2pt] (c) at (0,0) {Chunking\\$G\times \lceil B/T_Q\rceil$ block};
+    \node[draw=hustdark,fill=hustred!8,rounded corners=2pt,right=0.45cm of c] (r) {Vi ô $4\times 4$\\(thanh ghi)};
+    \node[draw=hustred,fill=hustred!16,rounded corners=2pt,right=0.45cm of r] (f) {Lọc ngưỡng\\loại phần lớn score};
+    \node[draw=hustdark,fill=hustred!8,rounded corners=2pt,right=0.45cm of f] (b) {Bộ đệm 16 chỗ\\+ trộn warp};
+    \node[draw=goodgreen,fill=goodgreen!15,rounded corners=2pt,right=0.45cm of b] (m) {\texttt{final\_topk}\\($GK \to K$)};
+    \draw[->,thick] (c) -- (r);
+    \draw[->,thick] (r) -- (f);
+    \draw[->,thick] (f) -- (b);
+    \draw[->,thick] (b) -- (m);
+  \end{tikzpicture}
+  \vspace{0.6em}
+  \begin{flushleft}\footnotesize
+  \begin{itemize}\setlength\itemsep{0.3em}
+    \item Không ghi ma trận $S$: workspace cố định \best{0,78~MiB} (so với 244,7~MiB của v2 và 3,8~GiB ở $B=1024$).
+    \item Trộn warp bằng \texttt{\_\_shfl\_xor\_sync} + dời vị trí xác định; tự co $T_Q$ ($64\to 4$) hỗ trợ tới $K=1024$.
+    \item Nạp trước \texttt{float4} che độ trễ đồng pha (bỏ nạp trước làm E1 chậm từ 11,8 lên 17,3~ms).
+    \item Tại E1: đạt \best{10,16~ms} (nhanh hơn \texttt{cpu\_opt} \best{26,3$\times$}, \texttt{cpu\_seq} 817,2$\times$).
+  \end{itemize}
+  \end{flushleft}
+\end{frame}
+
+\begin{frame}{Lưu cơ sở dữ liệu ở FP16 (\texttt{v4\_half})}
+  \footnotesize
+  \begin{itemize}\setlength\itemsep{0.4em}
+    \item Giữ nguyên kernel gộp của v3, nạp $X$ dạng FP16 (2 byte/phần tử, 8 phần tử/lệnh 16 byte) rồi đổi sang FP32 trong shared memory.
+    \item \textbf{Độ chính xác:} chặn sai số làm tròn $2^{-11}\approx 4,9\cdot 10^{-4}$; ngưỡng kiểm chứng $2\cdot 10^{-3}$. Đạt 72/72 stress; Recall@K từ \best{0,988 đến 1,000}.
+    \item \textbf{Hiệu năng tại E1:} kernel gộp mất 13,3~ms so với 13,4~ms của v3 (nsys): \textbf{không nhanh hơn v3}, phù hợp với việc ở E1 kernel không bị giới hạn bởi băng thông DRAM ($I_2=32>25{,}3$).
+    \item \textbf{Giá trị thực tế:} giảm 50\% bộ nhớ cơ sở dữ liệu nếu lưu riêng FP16. Tại $B=1024$ nhanh hơn 9\% (109,1 vs 120,2~ms, xung nhịp 1275 vs 1155~MHz), nhưng vẫn trong mức dao động giữa các lần đo.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Dữ liệu lớn hơn bộ nhớ GPU (\texttt{v5\_stream})}
+  \begin{columns}[c]
+    \begin{column}{0.50\textwidth}
+      \centering
+      \begin{tikzpicture}[x=0.7cm,y=0.62cm, every node/.style={font=\scriptsize}]
+        \foreach \s in {0,1,2} \node[anchor=east] at (-0.1,-\s) {stream \s};
+        \foreach \c in {0,...,5} {
+          \pgfmathtruncatemacro{\s}{mod(\c,3)}
+          \draw[fill=softgray!35,draw=softgray] (\c,-\s-0.35) rectangle (\c+1,-\s+0.35);
+          \draw[fill=hustred!45,draw=hustred] (\c+1,-\s-0.35) rectangle (\c+1.45,-\s+0.35);
+          \draw[fill=goodgreen!55,draw=goodgreen] (\c+1.45,-\s-0.35) rectangle (\c+1.6,-\s+0.35);
+          \node at (\c+0.5,-\s) {$X_{\c}$};
+        }
+        \draw[->,softgray] (0,-2.8) -- (7.4,-2.8) node[right] {$t$};
+        \draw[fill=softgray!35,draw=softgray] (0,-3.65) rectangle (0.5,-3.25); \node[right] at (0.5,-3.45) {chép chunk H2D qua PCIe};
+        \draw[fill=hustred!45,draw=hustred] (0,-4.3) rectangle (0.5,-3.9); \node[right] at (0.5,-4.1) {tìm trên chunk bằng \texttt{v3\_fused}};
+        \draw[fill=goodgreen!55,draw=goodgreen] (0,-4.95) rectangle (0.5,-4.55); \node[right] at (0.5,-4.75) {\texttt{merge\_part} vào Top-K của stream};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \footnotesize
+      \begin{itemize}\setlength\itemsep{0.3em}
+        \item $X$ ở RAM host (khoá trang một lần), chia chunk $\le 256$~MiB; T4 16~GB chỉ chứa $\approx 31$ triệu vector.
+        \item 3 stream mỗi GPU: chép chunk, tìm bằng \textbf{chính v3}, trộn vào Top-K chạy (cộng độ dời chỉ số).
+        \item Mỗi chunk $\ge K$ vector $\implies$ đáp án \textbf{trùng khớp} tìm một lần; mỗi GPU cần $<0{,}8$~GiB, gần như không đổi theo $N$.
+        \item \texttt{v5\_stream\_2gpu}: nửa số chunk cho mỗi GPU, host trộn 6 danh sách.
+        \item \textbf{Mô hình:} mỗi byte qua PCIe dùng cho $B/2$ FLOP $\implies$ dự đoán $B=64$ nghẽn đường truyền, $B=1024$ nghẽn tính toán.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Giao thức và kết quả tại E1 ($N=10^6, D=128, B=64, K=10$)}
+  {\scriptsize
+  \textbf{Giao thức:} Tesla T4 (Kaggle), đo CUDA event (trung vị 10 lần sau 3 khởi động), đối chiếu FP64 (\texttt{verified=PASS}); baseline CPU cùng phiên.}
+  \vspace{0.4em}
+  \begin{columns}[c]
+    \begin{column}{0.55\textwidth}
+      \tiny\centering\setlength{\tabcolsep}{3.5pt}
+      \begin{tabular}{@{}lrrrr@{}}\toprule
+      Phiên bản & Thời gian (ms) & vs \texttt{cpu\_seq} & vs \texttt{cpu\_opt} & GFLOP/s \\\midrule
+      \inputtable{tables/headline.tex}\bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \centering\resultfig{e1_versions.png}{0.96}
+    \end{column}
+  \end{columns}
+  \vspace{0.3em}
+  \takeaway{\texttt{v3\_fused} đạt 10,16~ms (\best{26,3$\times$} \texttt{cpu\_opt}, 817,2$\times$ \texttt{cpu\_seq}, 1612,3~GFLOP/s).}
+\end{frame}
+
+\begin{frame}{Mở rộng theo kích thước dữ liệu $N$ (E2) và số lân cận $K$ (E4)}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \centering\resultfig{e2_scaling_n.png}{0.92}
+      \scriptsize
+      \begin{itemize}\setlength\itemsep{0.2em}
+        \item Độ dốc log-log 0,96--1,05 (tuyến tính $2BND$).
+        \item Workspace \texttt{v3}: cố định 0,78~MiB vs 2441~MiB ($N=10^7$: 97,5 vs 279,0~ms).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \centering\resultfig{e4_k.png}{0.92}
+      \scriptsize
+      \begin{itemize}\setlength\itemsep{0.2em}
+        \item \texttt{v2} chậm tới 3906~ms ở $K=256$ (không hỗ trợ $K>256$).
+        \item \texttt{v3} đạt 125,8~ms ở $K=1024$ (trộn cuối $\le 1,4\%$).
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Kiểm chứng mô hình roofline}
+  \begin{columns}[c]
+    \begin{column}{0.52\textwidth}
+      \centering\resultfig{e3_roofline.png}{0.98}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \scriptsize
+      \begin{itemize}\setlength\itemsep{0.35em}
+        \item \textbf{Định tính:} đúng hai vùng theo $B$ (phẳng $B\le 4$: 2,71--2,74~ms; tuyến tính $B\ge 128$).
+        \item \textbf{Định lượng:} tại E1 ($I_1=16 < 25{,}3 < I_2=32$), \texttt{v3} đạt 1,4--1,6~TFLOPS (17--20\% đỉnh), đọc $X$ 44--51~GB/s.
+        \item \textbf{Cổ chai:} không ở băng thông DRAM; nhiều khả năng trong SM và ở trần 70~W (1,59~GHz $\to <1$~GHz), chưa có Nsight Compute để xác nhận.
+        \item Tại $B=1024$, \texttt{v3} giữ 1005--1065~MHz vs 840--915~MHz của \texttt{v1}.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Độ nhạy $D$, phân bố dữ liệu (E5--E6) và dữ liệu thật (E7)}
+  \scriptsize
+  \begin{itemize}\setlength\itemsep{0.25em}
+    \item \textbf{Theo $D$ ($32\to 768$, E5):} \texttt{v3} tăng từ 2,98 lên 66,51~ms (độ dốc 0,98); \texttt{v1} chỉ tăng 1,5$\times$ do nghẽn ở bước chọn.
+    \item \textbf{Phân bố ($K=100$, E6):} \texttt{gauss}, \texttt{clustered}, \texttt{ties} sát nhau (19,4--19,6~ms với \texttt{v3}), phù hợp kỳ vọng $K(1+\ln(N/K))$.
+  \end{itemize}
+  \vspace{0.3em}
+  \centering\setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{@{}lrrrrrrr@{}}\toprule
+  Tập dữ liệu (E7, $B=64$) & $K$ & \texttt{cpu\_seq} & \texttt{cpu\_opt} & \texttt{v2} & \texttt{v3} & \texttt{v4} & Recall \texttt{v4} \\\midrule
+  GloVe-100 ($N=1\,183\,514, D=100$) & 10 & 7132,03 & 281,79 & 28,92 & 10,80 & 10,85 & 1,000 \\
+  GloVe-100 ($N=1\,183\,514, D=100$) & 100 & 7266,20 & 294,73 & 610,36 & 18,51 & 18,43 & 0,999 \\
+  SIFT-128 ($N=10^6, D=128$) & 10 & 8352,14 & 293,64 & 24,90 & \best{10,38} & 8,99 & 1,000 \\
+  SIFT-128 ($N=10^6, D=128$) & 100 & 8340,00 & 291,17 & 489,43 & 18,17 & 15,04 & 0,995 \\\bottomrule
+  \end{tabular}
+  \vspace{0.3em}
+  \begin{flushleft}
+  \takeaway{Trên SIFT-128 ($K=10$), \texttt{v3} đạt 10,38~ms (cùng cỡ E1 ngẫu nhiên), nhanh hơn \texttt{cpu\_opt} 26--28$\times$ trong cùng phiên.}
+  \end{flushleft}
+\end{frame}
+
+\begin{frame}{Dữ liệu lớn hơn bộ nhớ GPU, 1 và 2 GPU (E8)}
+  {\scriptsize \textbf{Phiên Kaggle 2$\times$T4} (PCIe 3.0 x16, chung host bridge), $D=128$, $K=10$; \texttt{v3} có $X$ nằm sẵn trên GPU. Mọi hàng đạt kiểm chứng; stress 84 lần chạy, 0 lỗi.\par}
+  \vspace{0.4em}
+  \centering\tiny\setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}rrrrrrrrr@{}}\toprule
+  & & \texttt{v3} & Chép $X$ & \multicolumn{2}{c}{v5, 1 GPU} & \multicolumn{2}{c}{v5, 2 GPU} & 1 GPU \\ \cmidrule(lr){5-6}\cmidrule(lr){7-8}
+  $N$ & $B$ & (ms) & (ms) & ms & GB/s & ms & GB/s & / 2 GPU \\\midrule
+  \inputtable{tables/e8.tex}\bottomrule
+  \end{tabular}
+  \vspace{0.4em}
+  \begin{flushleft}\scriptsize
+  \begin{itemize}\setlength\itemsep{0.25em}
+    \item $N=3{,}6\cdot 10^7$ (18,4~GB $>$ 16,1~GB VRAM): \texttt{v3} báo OOM, v5 chạy với 0,75~GiB trên mỗi GPU.
+    \item $B\le 64$: thời gian không đổi theo $B$, tỉ lệ với $N$ $\implies$ \textbf{nghẽn đường truyền} (10,8~GB/s); hai GPU không nhanh hơn: tổng tốc độ chép vẫn $\approx$10,8~GB/s.
+    \item $B=1024$: \textbf{nghẽn tính toán}, khoảng 2/3 thời gian chép được che (1433 vs 1280~ms); hai GPU nhanh hơn \best{1,88--1,96$\times$}.
+  \end{itemize}
+  \end{flushleft}
+\end{frame}
+
+\begin{frame}{Kết luận, hạn chế và hướng phát triển}
+  \scriptsize
+  \textbf{\color{hustred}Kết quả chính:}
+  \begin{itemize}\setlength\itemsep{0.25em}
+    \item Tại E1, \texttt{v3\_fused} đạt \best{10,16~ms} (nhanh hơn \best{26,3$\times$} \texttt{cpu\_opt}, 817,2$\times$ \texttt{cpu\_seq}, 1,6~TFLOPS).
+    \item Chuỗi tối ưu rõ ràng: tiling 63$\times$ (\texttt{v1}), bitonic phân cấp (\texttt{v2}), gộp kernel + lọc ngưỡng thanh ghi (\texttt{v3}) với workspace cố định 0,78~MiB; \texttt{v4\_half} giữ recall 0,988--1,000.
+    \item Kiểm chứng roofline: khớp hình dạng hai vùng; cổ chai không ở băng thông DRAM mà nhiều khả năng ở SM và trần 70~W.
+    \item \texttt{v5\_stream}: tìm chính xác trên 18,4~GB (vượt VRAM); nghẽn đường truyền ở batch nhỏ, hai GPU nhanh hơn 1,9$\times$ ở $B=1024$.
+  \end{itemize}
+  \vspace{0.3em}
+  \textbf{\color{hustred}Hạn chế và hướng phát triển:}
+  \begin{itemize}\setlength\itemsep{0.25em}
+    \item Giải bài toán chính xác $O(N)$ trên T4 (trần 70~W, các lần đo lệch tới 1,5--1,7$\times$), chưa đo bộ đếm Nsight Compute; E8 chỉ có một máy 2 GPU chung host bridge.
+    \item Hướng tới: kết hợp chỉ mục xấp xỉ (IVF-PQ, HNSW), chép FP16 trong \texttt{v5\_stream} để giảm nửa lưu lượng PCIe, Tensor Core (WMMA, FP16) và \texttt{cuda::memcpy\_async}.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Phân công và đóng góp thực tế}
+  \tiny\centering
+  \begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X@{}}\toprule
+  Thành viên & Đóng góp chính \\\midrule
+  Nguyễn Hoàng Sơn & Trưởng nhóm; hạ tầng repo, \texttt{cpu\_seq}, \texttt{v0\_naive}; thiết kế \texttt{v3\_fused} (lọc ngưỡng, nạp trước, phân tích công suất); \texttt{v5\_stream} và E8 (1 và 2 GPU); tích hợp. \\
+  Nguyễn Anh Tuấn Tùng & Cài đặt \texttt{v1\_tiled} (shared memory, vi ô $4\times 4$), khảo sát 9 bộ tham số tile trên T4 và viết báo cáo kỹ thuật. \\
+  Trần Đức Chính & Cài đặt \texttt{v2\_blocktopk} (bitonic reduction), thư viện chọn Top-K dùng chung, stress test và đo phân rã kernel. \\
+  Nguyễn Hoàng Thương & Cài đặt baseline \texttt{cpu\_opt} (AVX2, L1/L2, lọc ngưỡng), chuẩn bị dữ liệu thật GloVe-100/SIFT-128 và đo E1, E7 trên T4. \\
+  Tạ Ngọc Tú & Chạy ma trận thực nghiệm E1--E6, xây dựng công cụ sinh biểu đồ, cài đặt \texttt{v4\_half} (FP16) và kiểm thử Recall@K. \\
+  Đỗ Thành Long & Phân tích E1--E7 và roofline; viết Kết quả, Kết luận, Phân công; rà soát báo cáo và xây dựng slide, kịch bản 15 phút. \\\bottomrule
+  \end{tabularx}
+  \vspace{0.7em}
+  \begin{center}
+    {\color{hustred}\rule{0.7\textwidth}{1pt}}\\[0.5ex]
+    {\large\bfseries\color{hustred} Cảm ơn thầy cô và các bạn đã lắng nghe!}\\[0.3ex]
+    {\color{hustred}\rule{0.7\textwidth}{1pt}}
+  \end{center}
+\end{frame}
+
+\end{document}

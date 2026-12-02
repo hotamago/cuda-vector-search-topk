@@ -1,0 +1,50 @@
+# Build outputs
+build/
+bin/
+dist/
+*.o
+
+# Secrets: never commit tokens
+.token/
+.env
+kaggle.json
+
+# Local tools and Python environments
+.tools/
+.venv/
+__pycache__/
+*.py[oc]
+
+# Data and scratch runs (results/raw/*.csv ARE committed)
+data/
+*.fvecs
+*.ivecs
+*.hdf5
+kaggle/_job/
+kaggle/_out/
+
+# LaTeX outputs; the published PDFs are docs/report.pdf and docs/slides.pdf
+report/main.pdf
+slides/slides.pdf
+**/_render/
+*.aux
+*.log
+*.out
+*.toc
+*.bbl
+*.blg
+*.nav
+*.snm
+*.vrb
+*.xdv
+*.fls
+*.fdb_latexmk
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+
+# make_figures.py writes both formats; keep only the one each document uses
+report/figures/e[0-9]*.png
+slides/figures/e[0-9]*.pdf

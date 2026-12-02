@@ -1,0 +1,199 @@
+$ nvidia-smi; nvcc --version
+Tue Nov 17 18:35:41 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.178.04             Driver Version: 580.178.04     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  Tesla T4                       Off |   00000000:00:04.0 Off |                    0 |
+| N/A   50C    P8             12W /   70W |       0MiB /  15360MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+|   1  Tesla T4                       Off |   00000000:00:05.0 Off |                    0 |
+| N/A   52C    P8             12W /   70W |       0MiB /  15360MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+nvcc: NVIDIA (R) Cuda compiler driver
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:58:59_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+[exit 0]
+$ make -s test
+check-libs: OK
+all CPU tests passed
+cpu_seq        status=OK verify=PASS recall=1.0000 median=6.578 ms min=6.578 ms qps=608.1 gflops=2.3 gbps=1.2 ws=0.0 MB
+[exit 0]
+$ make -s cuda
+[exit 0]
+$ scripts/t05_kernels.sh /kaggle/working/results.csv
+v1_tiled       status=OK verify=PASS recall=1.0000 median=143.222 ms min=143.200 ms qps=446.9 gflops=114.4 gbps=3.6 ws=244.1 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=24.205 ms min=23.812 ms qps=2644.0 gflops=676.9 gbps=21.2 ws=244.7 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=28.137 ms min=23.532 ms qps=2274.6 gflops=582.3 gbps=18.2 ws=244.7 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=143.221 ms min=143.206 ms qps=446.9 gflops=114.4 gbps=3.6 ws=244.1 MB
+### kernel times: v1_tiled n 1000000 d 128 b 64 k 10
+v1_tiled       status=OK verify=PASS recall=1.0000 median=143.632 ms min=143.604 ms qps=445.6 gflops=114.1 gbps=3.6 ws=244.1 MB
+Collecting data...
+Generating '/tmp/nsys-report-bcdb.qdstrm'
+
+[1/1] [0%                          ] t05_kern_1.nsys-rep
+[1/1] [0%                          ] t05_kern_1.nsys-rep
+[1/1] [=========46%                ] t05_kern_1.nsys-rep
+[1/1] [============55%             ] t05_kern_1.nsys-rep
+[1/1] [==============64%           ] t05_kern_1.nsys-rep
+[1/1] [===============65%          ] t05_kern_1.nsys-rep
+[1/1] [===============66%          ] t05_kern_1.nsys-rep
+[1/1] [===============67%          ] t05_kern_1.nsys-rep
+[1/1] [================68%         ] t05_kern_1.nsys-rep
+[1/1] [================69%         ] t05_kern_1.nsys-rep
+[1/1] [================70%         ] t05_kern_1.nsys-rep
+[1/1] [================71%         ] t05_kern_1.nsys-rep
+[1/1] [=================72%        ] t05_kern_1.nsys-rep
+[1/1] [=================73%        ] t05_kern_1.nsys-rep
+[1/1] [=================74%        ] t05_kern_1.nsys-rep
+[1/1] [==================75%       ] t05_kern_1.nsys-rep
+[1/1] [==================76%       ] t05_kern_1.nsys-rep
+[1/1] [==================77%       ] t05_kern_1.nsys-rep
+[1/1] [==================78%       ] t05_kern_1.nsys-rep
+[1/1] [========================100%] t05_kern_1.nsys-rep
+[1/1] [========================100%] t05_kern_1.nsys-rep
+Generated:
+	/tmp/t05_kern_1.nsys-rep
+Time (%),Total Time (ns),Instances,Avg (ns),Med (ns),Min (ns),Max (ns),StdDev (ns),Name
+95.9,872601139,6,145433523.2,138342442.5,138018402,179565005,16744398.4,"topk_naive(const float *, vs_hit *, long, int, int)"
+4.1,37496776,6,6249462.7,5572540.0,5555324,9539038,1612524.5,"score_tiled(const float *, const float *, float *, long, int, int)"
+### kernel times: v2_blocktopk n 1000000 d 128 b 64 k 10
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=31.252 ms min=23.403 ms qps=2047.9 gflops=524.3 gbps=16.4 ws=244.7 MB
+Collecting data...
+Generating '/tmp/nsys-report-4293.qdstrm'
+
+[1/1] [0%                          ] t05_kern_2.nsys-rep
+[1/1] [0%                          ] t05_kern_2.nsys-rep
+[1/1] [===========50%              ] t05_kern_2.nsys-rep
+[1/1] [=============58%            ] t05_kern_2.nsys-rep
+[1/1] [===============66%          ] t05_kern_2.nsys-rep
+[1/1] [===============67%          ] t05_kern_2.nsys-rep
+[1/1] [================68%         ] t05_kern_2.nsys-rep
+[1/1] [================69%         ] t05_kern_2.nsys-rep
+[1/1] [================70%         ] t05_kern_2.nsys-rep
+[1/1] [================71%         ] t05_kern_2.nsys-rep
+[1/1] [=================72%        ] t05_kern_2.nsys-rep
+[1/1] [=================73%        ] t05_kern_2.nsys-rep
+[1/1] [=================74%        ] t05_kern_2.nsys-rep
+[1/1] [==================75%       ] t05_kern_2.nsys-rep
+[1/1] [==================76%       ] t05_kern_2.nsys-rep
+[1/1] [==================77%       ] t05_kern_2.nsys-rep
+[1/1] [==================78%       ] t05_kern_2.nsys-rep
+[1/1] [========================100%] t05_kern_2.nsys-rep
+[1/1] [========================100%] t05_kern_2.nsys-rep
+Generated:
+	/tmp/t05_kern_2.nsys-rep
+Time (%),Total Time (ns),Instances,Avg (ns),Med (ns),Min (ns),Max (ns),StdDev (ns),Name
+71.7,138723443,6,23120573.8,24382160.0,16969743,27832750,5339032.8,"void <unnamed>::block_topk<(int)16, (int)128>(const float *, vs_hit *, long, int, int)"
+28.0,54117344,6,9019557.3,10185407.0,6324970,10187088,1821654.0,"<unnamed>::score_tiled_v2(const float *, const float *, float *, long, int, int)"
+0.4,746990,6,124498.3,128445.5,93534,151260,29297.3,"void <unnamed>::final_topk<(int)16, (int)128>(const vs_hit *, vs_hit *, int, int, int)"
+### kernel times: v2_blocktopk n 1000000 d 128 b 64 k 10
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=30.512 ms min=23.050 ms qps=2097.6 gflops=537.0 gbps=16.8 ws=244.7 MB
+Collecting data...
+Generating '/tmp/nsys-report-880f.qdstrm'
+
+[1/1] [0%                          ] t05_kern_3.nsys-rep
+[1/1] [0%                          ] t05_kern_3.nsys-rep
+[1/1] [8%                          ] t05_kern_3.nsys-rep
+[1/1] [=16%                        ] t05_kern_3.nsys-rep
+[1/1] [==18%                       ] t05_kern_3.nsys-rep
+[1/1] [==20%                       ] t05_kern_3.nsys-rep
+[1/1] [==21%                       ] t05_kern_3.nsys-rep
+[1/1] [===22%                      ] t05_kern_3.nsys-rep
+[1/1] [===23%                      ] t05_kern_3.nsys-rep
+[1/1] [===24%                      ] t05_kern_3.nsys-rep
+[1/1] [==================76%       ] t05_kern_3.nsys-rep
+[1/1] [==================77%       ] t05_kern_3.nsys-rep
+[1/1] [========================100%] t05_kern_3.nsys-rep
+[1/1] [========================100%] t05_kern_3.nsys-rep
+Generated:
+	/tmp/t05_kern_3.nsys-rep
+Time (%),Total Time (ns),Instances,Avg (ns),Med (ns),Min (ns),Max (ns),StdDev (ns),Name
+71.4,146203999,6,24367333.2,25085935.0,16816530,31132896,7447754.1,"void <unnamed>::block_topk<(int)16, (int)128>(const float *, vs_hit *, long, int, int)"
+28.3,57914373,6,9652395.5,11364387.0,6131951,11369587,2655729.7,"<unnamed>::score_tiled_v2(const float *, const float *, float *, long, int, int)"
+0.4,779949,6,129991.5,130285.0,89597,168636,42044.5,"void <unnamed>::final_topk<(int)16, (int)128>(const vs_hit *, vs_hit *, int, int, int)"
+### kernel times: v1_tiled n 1000000 d 128 b 64 k 10
+v1_tiled       status=OK verify=PASS recall=1.0000 median=142.195 ms min=142.153 ms qps=450.1 gflops=115.2 gbps=3.6 ws=244.1 MB
+Collecting data...
+Generating '/tmp/nsys-report-8794.qdstrm'
+
+[1/1] [0%                          ] t05_kern_4.nsys-rep
+[1/1] [0%                          ] t05_kern_4.nsys-rep
+[1/1] [9%                          ] t05_kern_4.nsys-rep
+[1/1] [==18%                       ] t05_kern_4.nsys-rep
+[1/1] [==19%                       ] t05_kern_4.nsys-rep
+[1/1] [==21%                       ] t05_kern_4.nsys-rep
+[1/1] [===22%                      ] t05_kern_4.nsys-rep
+[1/1] [===23%                      ] t05_kern_4.nsys-rep
+[1/1] [===24%                      ] t05_kern_4.nsys-rep
+[1/1] [====25%                     ] t05_kern_4.nsys-rep
+[1/1] [====26%                     ] t05_kern_4.nsys-rep
+[1/1] [====27%                     ] t05_kern_4.nsys-rep
+[1/1] [==================76%       ] t05_kern_4.nsys-rep
+[1/1] [==================77%       ] t05_kern_4.nsys-rep
+[1/1] [========================100%] t05_kern_4.nsys-rep
+[1/1] [========================100%] t05_kern_4.nsys-rep
+Generated:
+	/tmp/t05_kern_4.nsys-rep
+Time (%),Total Time (ns),Instances,Avg (ns),Med (ns),Min (ns),Max (ns),StdDev (ns),Name
+95.8,893011437,6,148835239.5,136926780.0,136571524,196824564,24031928.5,"topk_naive(const float *, vs_hit *, long, int, int)"
+4.2,39095300,6,6515883.3,5572524.0,5555165,9236134,1561947.6,"score_tiled(const float *, const float *, float *, long, int, int)"
+### kernel times: v2_blocktopk n 1000000 d 128 b 64 k 256
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=3873.390 ms min=3870.513 ms qps=16.5 gflops=4.2 gbps=0.1 ws=259.5 MB
+Collecting data...
+Generating '/tmp/nsys-report-2b00.qdstrm'
+
+[1/1] [0%                          ] t05_kern_5.nsys-rep
+[1/1] [0%                          ] t05_kern_5.nsys-rep
+[1/1] [6%                          ] t05_kern_5.nsys-rep
+[1/1] [13%                         ] t05_kern_5.nsys-rep
+[1/1] [=15%                        ] t05_kern_5.nsys-rep
+[1/1] [=16%                        ] t05_kern_5.nsys-rep
+[1/1] [=17%                        ] t05_kern_5.nsys-rep
+[1/1] [==18%                       ] t05_kern_5.nsys-rep
+[1/1] [==19%                       ] t05_kern_5.nsys-rep
+[1/1] [==20%                       ] t05_kern_5.nsys-rep
+[1/1] [==21%                       ] t05_kern_5.nsys-rep
+[1/1] [===22%                      ] t05_kern_5.nsys-rep
+[1/1] [===23%                      ] t05_kern_5.nsys-rep
+[1/1] [===24%                      ] t05_kern_5.nsys-rep
+[1/1] [====25%                     ] t05_kern_5.nsys-rep
+[1/1] [====26%                     ] t05_kern_5.nsys-rep
+[1/1] [====27%                     ] t05_kern_5.nsys-rep
+[1/1] [====28%                     ] t05_kern_5.nsys-rep
+[1/1] [=====29%                    ] t05_kern_5.nsys-rep
+[1/1] [=====30%                    ] t05_kern_5.nsys-rep
+[1/1] [=====31%                    ] t05_kern_5.nsys-rep
+[1/1] [=====32%                    ] t05_kern_5.nsys-rep
+[1/1] [======33%                   ] t05_kern_5.nsys-rep
+[1/1] [======34%                   ] t05_kern_5.nsys-rep
+[1/1] [======35%                   ] t05_kern_5.nsys-rep
+[1/1] [=======36%                  ] t05_kern_5.nsys-rep
+[1/1] [===================79%      ] t05_kern_5.nsys-rep
+[1/1] [===================80%      ] t05_kern_5.nsys-rep
+[1/1] [===================81%      ] t05_kern_5.nsys-rep
+[1/1] [========================100%] t05_kern_5.nsys-rep
+[1/1] [========================100%] t05_kern_5.nsys-rep
+Generated:
+	/tmp/t05_kern_5.nsys-rep
+Time (%),Total Time (ns),Instances,Avg (ns),Med (ns),Min (ns),Max (ns),StdDev (ns),Name
+99.1,23117462144,6,3852910357.3,3840610208.0,3836696134,3918971703,32402866.5,"void <unnamed>::block_topk<(int)256, (int)8>(const float *, vs_hit *, long, int, int)"
+0.7,165843824,6,27640637.3,27387022.5,26548999,29804086,1212645.3,"void <unnamed>::final_topk<(int)256, (int)8>(const vs_hit *, vs_hit *, int, int, int)"
+0.2,42358314,6,7059719.0,5563338.5,5554938,14508358,3649121.0,"<unnamed>::score_tiled_v2(const float *, const float *, float *, long, int, int)"
+T05 KERNELS: PASS
+[exit 0]

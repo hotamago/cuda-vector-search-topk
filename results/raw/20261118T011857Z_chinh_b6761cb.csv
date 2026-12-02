@@ -1,0 +1,5 @@
+timestamp,git_sha,member,device,impl,n,d,b,k,dist,seed,data,warmup,iters,h2d_ms,ms_min,ms_median,ms_max,qps,gflops,gbps,workspace_mb,recall,verified,status
+2026-11-17T18:36:07Z,b6761cb,chinh,"Tesla T4",v1_tiled,1000000,128,64,10,gauss,42,synthetic,3,10,109.0638,143.1998,143.2222,146.8106,446.86,114.40,3.58,244.14,1.000000,PASS,OK
+2026-11-17T18:36:13Z,b6761cb,chinh,"Tesla T4",v2_blocktopk,1000000,128,64,10,gauss,42,synthetic,3,10,109.2146,23.8121,24.2054,25.3916,2644.04,676.87,21.15,244.74,1.000000,PASS,OK
+2026-11-17T18:36:19Z,b6761cb,chinh,"Tesla T4",v2_blocktopk,1000000,128,64,10,gauss,42,synthetic,3,10,108.1102,23.5324,28.1367,30.0643,2274.61,582.30,18.20,244.74,1.000000,PASS,OK
+2026-11-17T18:36:27Z,b6761cb,chinh,"Tesla T4",v1_tiled,1000000,128,64,10,gauss,42,synthetic,3,10,107.4084,143.2061,143.2215,145.9098,446.86,114.40,3.58,244.14,1.000000,PASS,OK

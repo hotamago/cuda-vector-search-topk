@@ -1,0 +1,8 @@
+\section{Các công trình liên quan}
+FAISS~\cite{johnson2019billion} đưa ra WarpSelect, giữ trạng thái chọn Top-K trong thanh ghi và đạt tới
+55\% đỉnh lý thuyết. Bitonic Top-K~\cite{shanbhag2018topk} dùng phép trộn bitonic và giữ lại $K$ phần tử
+tốt nhất, nhanh hơn sắp xếp toàn bộ. Dr.~Top-k~\cite{gaihre2021drtopk} chia dữ liệu thành khoảng con và
+dùng phần tử đại diện để loại bớt công việc. AIR Top-K và GridSelect~\cite{zhang2023topk} cải tiến
+hướng radix và hướng hàng đợi chia sẻ; RadiK~\cite{li2024radik} mở rộng radix cho $K$ lớn. Khác với
+các công trình này, đề tài không nhắm tới tốc độ tuyệt đối mà tập trung đo đóng góp của từng kỹ thuật,
+với mô hình roofline~\cite{williams2009roofline} làm khung phân tích.

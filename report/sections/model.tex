@@ -1,0 +1,29 @@
+\section{Mô hình toán}
+\subsection{Phát biểu bài toán}
+Cho ma trận cơ sở $X \in \mathbb{R}^{N\times D}$, truy vấn $Q \in \mathbb{R}^{B\times D}$ với các hàng
+đã chuẩn hoá L2, và $K \le N$. Độ tương đồng cosine khi đó bằng tích vô hướng:
+\begin{equation}
+  S = QX^\top, \qquad S_{b,i} = \sum_{j=1}^{D} Q_{b,j}X_{i,j}.
+\end{equation}
+Với mỗi truy vấn, cần $K$ cặp $(S_{b,i}, i)$ tốt nhất theo thứ tự toàn phần: $(s,i)\succ(s',i')$ khi
+$s>s'$, hoặc $s=s'$ và $i<i'$. Thứ tự này làm đáp án duy nhất, không phụ thuộc thứ tự thực thi.
+
+\subsection{Tính kết hợp của Top-K}
+Với mọi phân hoạch $A\cup B$ của tập ứng viên:
+\begin{equation}
+  \mathrm{TopK}(A\cup B) = \mathrm{TopK}\big(\mathrm{TopK}(A)\cup\mathrm{TopK}(B)\big).
+\end{equation}
+Thật vậy, một phần tử của top-K hợp mà không thuộc top-K của tập con chứa nó thì có ít nhất $K$ phần tử
+tốt hơn trong tập con đó, mâu thuẫn. Do đó Top-K thực hiện được bằng cây reduction song song.
+
+\subsection{Độ phức tạp và roofline}\label{sec:model-complexity}
+Bài toán cần $2BND$ phép tính. Bản tuần tự tốn $O(BND + BN\log K)$. Với dữ liệu thứ tự ngẫu nhiên, số
+lần cập nhật top-K kỳ vọng chỉ là $K(1+\ln(N/K))$ mỗi truy vấn, nên phần lớn ứng viên chỉ cần một phép so
+sánh với ngưỡng.
+
+Cường độ số học khi ghi rồi đọc lại $S$ và khi gộp kernel lần lượt là:
+\begin{equation}
+  I_1 = \frac{2BND}{4ND + 8BN} = \frac{BD}{2D + 4B}, \qquad I_2 = \frac{2BND}{4ND} = \frac{B}{2}.
+\end{equation}
+GPU T4 có đỉnh 8,1 TFLOPS và 320 GB/s, điểm gãy khoảng 25 FLOP/byte. Với $D=128$, $B=64$: $I_1=16$ nằm
+trong vùng giới hạn băng thông, $I_2=32$ nằm trong vùng giới hạn tính toán.

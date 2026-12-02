@@ -1,0 +1,468 @@
+$ nvidia-smi; nvcc --version
+Tue Nov 17 17:37:04 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.178.04             Driver Version: 580.178.04     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  Tesla T4                       Off |   00000000:00:04.0 Off |                    0 |
+| N/A   54C    P8             10W /   70W |       0MiB /  15360MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+|   1  Tesla T4                       Off |   00000000:00:05.0 Off |                    0 |
+| N/A   57C    P8             11W /   70W |       0MiB /  15360MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+nvcc: NVIDIA (R) Cuda compiler driver
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:58:59_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+[exit 0]
+$ python3 -m unittest discover -s tests -p test_cuda_checks.py
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 52.335s
+
+OK
+[exit 0]
+$ make -s test
+check-libs: OK
+all CPU tests passed
+cpu_seq        status=OK verify=PASS recall=1.0000 median=7.409 ms min=7.409 ms qps=539.9 gflops=2.1 gbps=1.0 ws=0.0 MB
+[exit 0]
+$ make -s cuda
+[exit 0]
+$ scripts/smoke_cuda.sh
+v0_naive       global-memory scores + one thread per query selection
+v1_tiled       shared-memory tiled scores + v0 selection
+v2_blocktopk   tiled scores + hierarchical block top-k (T05)
+v3_fused       fused score and top-k, no score matrix (T06)
+v4_half        half-precision storage, float accumulation (T07)
+v5_stream      chunked pipeline with streams, up to two GPUs (T08)
+--- --n 1 --d 1 --b 1 --k 1
+v0_naive       status=OK verify=PASS recall=1.0000 median=0.014 ms min=0.014 ms qps=71839.1 gflops=0.0 gbps=0.0 ws=0.0 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=0.014 ms min=0.014 ms qps=69599.1 gflops=0.0 gbps=0.0 ws=0.0 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=0.025 ms min=0.025 ms qps=39707.8 gflops=0.0 gbps=0.0 ws=0.0 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=0.012 ms min=0.012 ms qps=86326.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v4_half        status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+--- --n 37 --d 3 --b 5 --k 37
+v0_naive       status=OK verify=PASS recall=1.0000 median=0.100 ms min=0.100 ms qps=49824.6 gflops=0.0 gbps=0.0 ws=0.0 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=0.102 ms min=0.102 ms qps=48919.8 gflops=0.0 gbps=0.0 ws=0.0 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=0.620 ms min=0.620 ms qps=8061.6 gflops=0.0 gbps=0.0 ws=0.0 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=0.027 ms min=0.027 ms qps=184257.1 gflops=0.0 gbps=0.1 ws=0.0 MB
+v4_half        status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+--- --n 1000 --d 33 --b 7 --k 1
+v0_naive       status=OK verify=PASS recall=1.0000 median=0.246 ms min=0.246 ms qps=28434.9 gflops=1.9 gbps=0.5 ws=0.0 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=0.248 ms min=0.248 ms qps=28247.7 gflops=1.9 gbps=0.5 ws=0.0 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=0.037 ms min=0.037 ms qps=190217.4 gflops=12.6 gbps=3.6 ws=0.0 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=0.042 ms min=0.042 ms qps=164721.4 gflops=10.9 gbps=3.1 ws=0.0 MB
+v4_half        status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+--- --n 4099 --d 127 --b 33 --k 100
+v0_naive       status=OK verify=PASS recall=1.0000 median=37.436 ms min=37.436 ms qps=881.5 gflops=0.9 gbps=0.1 ws=0.5 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=34.966 ms min=34.966 ms qps=943.8 gflops=1.0 gbps=0.1 ws=0.5 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=4.360 ms min=4.360 ms qps=7569.6 gflops=7.9 gbps=0.5 ws=0.5 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=0.902 ms min=0.902 ms qps=36583.4 gflops=38.1 gbps=2.4 ws=0.3 MB
+v4_half        status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+--- --n 100003 --d 128 --b 16 --k 10 --dist clustered
+v0_naive       status=OK verify=PASS recall=1.0000 median=70.006 ms min=70.006 ms qps=228.6 gflops=5.9 gbps=0.7 ws=6.1 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=37.026 ms min=37.026 ms qps=432.1 gflops=11.1 gbps=1.4 ws=6.1 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.065 ms min=1.065 ms qps=15028.1 gflops=384.7 gbps=48.1 ws=6.1 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=0.479 ms min=0.479 ms qps=33386.8 gflops=854.7 gbps=106.9 ws=0.2 MB
+v4_half        status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+--- --n 20011 --d 64 --b 17 --k 64 --dist ties
+v0_naive       status=OK verify=PASS recall=0.9991 median=17.586 ms min=17.586 ms qps=966.7 gflops=2.5 gbps=0.3 ws=1.3 MB
+v1_tiled       status=OK verify=PASS recall=0.9991 median=14.519 ms min=14.519 ms qps=1170.9 gflops=3.0 gbps=0.4 ws=1.3 MB
+v2_blocktopk   status=OK verify=PASS recall=0.9991 median=2.467 ms min=2.467 ms qps=6890.1 gflops=17.6 gbps=2.1 ws=1.3 MB
+v3_fused       status=OK verify=PASS recall=0.9991 median=0.232 ms min=0.232 ms qps=73366.9 gflops=187.9 gbps=22.2 ws=0.7 MB
+v4_half        status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+--- --n 1009 --d 33 --b 5 --k 256 --dist ties
+v0_naive       status=OK verify=PASS recall=0.9953 median=10.173 ms min=10.173 ms qps=491.5 gflops=0.0 gbps=0.0 ws=0.0 MB
+v1_tiled       status=OK verify=PASS recall=0.9953 median=10.174 ms min=10.174 ms qps=491.4 gflops=0.0 gbps=0.0 ws=0.0 MB
+v2_blocktopk   status=OK verify=PASS recall=0.9953 median=1.977 ms min=1.977 ms qps=2529.0 gflops=0.2 gbps=0.1 ws=0.0 MB
+v3_fused       status=OK verify=PASS recall=0.9953 median=0.369 ms min=0.369 ms qps=13543.4 gflops=0.9 gbps=0.4 ws=0.0 MB
+v4_half        status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+--- --n 8193 --d 33 --b 3 --k 2
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=0.057 ms min=0.057 ms qps=52315.8 gflops=28.3 gbps=18.9 ws=0.1 MB
+--- --n 8193 --d 33 --b 3 --k 3
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=0.086 ms min=0.086 ms qps=34877.2 gflops=18.9 gbps=12.6 ws=0.1 MB
+--- --n 8193 --d 33 --b 3 --k 5
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=0.141 ms min=0.141 ms qps=21273.0 gflops=11.5 gbps=7.7 ws=0.1 MB
+--- --n 8193 --d 33 --b 3 --k 17
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.507 ms min=1.507 ms qps=1990.4 gflops=1.1 gbps=0.7 ws=0.1 MB
+--- --n 8191 --d 33 --b 3 --k 128 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=10.652 ms min=10.652 ms qps=281.6 gflops=0.2 gbps=0.1 ws=0.1 MB
+--- --n 8192 --d 33 --b 3 --k 129 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=14.138 ms min=14.138 ms qps=212.2 gflops=0.1 gbps=0.1 ws=0.1 MB
+--- --n 8193 --d 33 --b 3 --k 256 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=43.729 ms min=43.729 ms qps=68.6 gflops=0.0 gbps=0.0 ws=0.1 MB
+--- --n 200000 --d 33 --b 3 --k 256
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=66.195 ms min=66.195 ms qps=45.3 gflops=0.6 gbps=0.4 ws=2.4 MB
+SMOKE: PASS
+[exit 0]
+$ scripts/t05_stress.sh
+--- v2 stress --n 8191 --d 33 --b 3 --k 1 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.287 ms min=1.287 ms qps=2331.2 gflops=1.3 gbps=0.8 ws=0.1 MB
+--- v2 stress --n 8191 --d 33 --b 3 --k 1 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.296 ms min=1.296 ms qps=2314.0 gflops=1.3 gbps=0.8 ws=0.1 MB
+--- v2 stress --n 8191 --d 33 --b 3 --k 2 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.240 ms min=1.240 ms qps=2419.5 gflops=1.3 gbps=0.9 ws=0.1 MB
+--- v2 stress --n 8191 --d 33 --b 3 --k 2 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.262 ms min=1.262 ms qps=2376.8 gflops=1.3 gbps=0.9 ws=0.1 MB
+--- v2 stress --n 8191 --d 33 --b 3 --k 3 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.243 ms min=1.243 ms qps=2413.3 gflops=1.3 gbps=0.9 ws=0.1 MB
+--- v2 stress --n 8191 --d 33 --b 3 --k 3 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.284 ms min=1.284 ms qps=2336.9 gflops=1.3 gbps=0.8 ws=0.1 MB
+--- v2 stress --n 8191 --d 33 --b 3 --k 4 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.266 ms min=1.266 ms qps=2370.5 gflops=1.3 gbps=0.9 ws=0.1 MB
+--- v2 stress --n 8191 --d 33 --b 3 --k 4 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.307 ms min=1.307 ms qps=2295.4 gflops=1.2 gbps=0.8 ws=0.1 MB
+--- v2 stress --n 8191 --d 33 --b 3 --k 5 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.287 ms min=1.287 ms qps=2330.2 gflops=1.3 gbps=0.8 ws=0.1 MB
+--- v2 stress --n 8191 --d 33 --b 3 --k 5 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.255 ms min=1.255 ms qps=2389.6 gflops=1.3 gbps=0.9 ws=0.1 MB
+--- v2 stress --n 8191 --d 33 --b 3 --k 8 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.403 ms min=1.403 ms qps=2137.6 gflops=1.2 gbps=0.8 ws=0.1 MB
+--- v2 stress --n 8191 --d 33 --b 3 --k 8 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.327 ms min=1.327 ms qps=2260.6 gflops=1.2 gbps=0.8 ws=0.1 MB
+--- v2 stress --n 8191 --d 33 --b 3 --k 9 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.561 ms min=1.561 ms qps=1922.4 gflops=1.0 gbps=0.7 ws=0.1 MB
+--- v2 stress --n 8191 --d 33 --b 3 --k 9 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.513 ms min=1.513 ms qps=1982.7 gflops=1.1 gbps=0.7 ws=0.1 MB
+--- v2 stress --n 8191 --d 33 --b 3 --k 16 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.572 ms min=1.572 ms qps=1908.4 gflops=1.0 gbps=0.7 ws=0.1 MB
+--- v2 stress --n 8191 --d 33 --b 3 --k 16 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.766 ms min=1.766 ms qps=1698.4 gflops=0.9 gbps=0.6 ws=0.1 MB
+--- v2 stress --n 8191 --d 33 --b 3 --k 17 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=2.930 ms min=2.930 ms qps=1023.7 gflops=0.6 gbps=0.4 ws=0.1 MB
+--- v2 stress --n 8191 --d 33 --b 3 --k 17 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=3.147 ms min=3.147 ms qps=953.2 gflops=0.5 gbps=0.3 ws=0.1 MB
+--- v2 stress --n 8191 --d 33 --b 3 --k 32 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=4.667 ms min=4.667 ms qps=642.9 gflops=0.3 gbps=0.2 ws=0.1 MB
+--- v2 stress --n 8191 --d 33 --b 3 --k 32 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=4.791 ms min=4.791 ms qps=626.1 gflops=0.3 gbps=0.2 ws=0.1 MB
+--- v2 stress --n 8191 --d 33 --b 3 --k 33 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=3.023 ms min=3.023 ms qps=992.3 gflops=0.5 gbps=0.4 ws=0.1 MB
+--- v2 stress --n 8191 --d 33 --b 3 --k 33 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=0.9899 median=2.982 ms min=2.982 ms qps=1005.9 gflops=0.5 gbps=0.4 ws=0.1 MB
+--- v2 stress --n 8191 --d 33 --b 3 --k 64 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=3.920 ms min=3.920 ms qps=765.3 gflops=0.4 gbps=0.3 ws=0.1 MB
+--- v2 stress --n 8191 --d 33 --b 3 --k 64 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=3.292 ms min=3.292 ms qps=911.3 gflops=0.5 gbps=0.3 ws=0.1 MB
+--- v2 stress --n 8191 --d 33 --b 3 --k 65 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=5.393 ms min=5.393 ms qps=556.3 gflops=0.3 gbps=0.2 ws=0.1 MB
+--- v2 stress --n 8191 --d 33 --b 3 --k 65 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=5.450 ms min=5.450 ms qps=550.5 gflops=0.3 gbps=0.2 ws=0.1 MB
+--- v2 stress --n 8191 --d 33 --b 3 --k 128 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=15.285 ms min=15.285 ms qps=196.3 gflops=0.1 gbps=0.1 ws=0.1 MB
+--- v2 stress --n 8191 --d 33 --b 3 --k 128 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=15.411 ms min=15.411 ms qps=194.7 gflops=0.1 gbps=0.1 ws=0.1 MB
+--- v2 stress --n 8191 --d 33 --b 3 --k 129 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=22.751 ms min=22.751 ms qps=131.9 gflops=0.1 gbps=0.0 ws=0.1 MB
+--- v2 stress --n 8191 --d 33 --b 3 --k 129 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=23.165 ms min=23.165 ms qps=129.5 gflops=0.1 gbps=0.0 ws=0.1 MB
+--- v2 stress --n 8191 --d 33 --b 3 --k 255 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=55.636 ms min=55.636 ms qps=53.9 gflops=0.0 gbps=0.0 ws=0.1 MB
+--- v2 stress --n 8191 --d 33 --b 3 --k 255 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=56.248 ms min=56.248 ms qps=53.3 gflops=0.0 gbps=0.0 ws=0.1 MB
+--- v2 stress --n 8191 --d 33 --b 3 --k 256 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=62.649 ms min=62.649 ms qps=47.9 gflops=0.0 gbps=0.0 ws=0.1 MB
+--- v2 stress --n 8191 --d 33 --b 3 --k 256 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=67.831 ms min=67.831 ms qps=44.2 gflops=0.0 gbps=0.0 ws=0.1 MB
+--- v2 stress --n 8192 --d 33 --b 3 --k 1 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.362 ms min=1.362 ms qps=2203.4 gflops=1.2 gbps=0.8 ws=0.1 MB
+--- v2 stress --n 8192 --d 33 --b 3 --k 1 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.379 ms min=1.379 ms qps=2176.2 gflops=1.2 gbps=0.8 ws=0.1 MB
+--- v2 stress --n 8192 --d 33 --b 3 --k 2 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.376 ms min=1.376 ms qps=2179.8 gflops=1.2 gbps=0.8 ws=0.1 MB
+--- v2 stress --n 8192 --d 33 --b 3 --k 2 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.272 ms min=1.272 ms qps=2358.8 gflops=1.3 gbps=0.9 ws=0.1 MB
+--- v2 stress --n 8192 --d 33 --b 3 --k 3 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.328 ms min=1.328 ms qps=2259.7 gflops=1.2 gbps=0.8 ws=0.1 MB
+--- v2 stress --n 8192 --d 33 --b 3 --k 3 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.323 ms min=1.323 ms qps=2267.5 gflops=1.2 gbps=0.8 ws=0.1 MB
+--- v2 stress --n 8192 --d 33 --b 3 --k 4 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.432 ms min=1.432 ms qps=2095.1 gflops=1.1 gbps=0.8 ws=0.1 MB
+--- v2 stress --n 8192 --d 33 --b 3 --k 4 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.280 ms min=1.280 ms qps=2343.7 gflops=1.3 gbps=0.8 ws=0.1 MB
+--- v2 stress --n 8192 --d 33 --b 3 --k 5 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.319 ms min=1.319 ms qps=2274.4 gflops=1.2 gbps=0.8 ws=0.1 MB
+--- v2 stress --n 8192 --d 33 --b 3 --k 5 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.314 ms min=1.314 ms qps=2282.4 gflops=1.2 gbps=0.8 ws=0.1 MB
+--- v2 stress --n 8192 --d 33 --b 3 --k 8 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.397 ms min=1.397 ms qps=2147.8 gflops=1.2 gbps=0.8 ws=0.1 MB
+--- v2 stress --n 8192 --d 33 --b 3 --k 8 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.419 ms min=1.419 ms qps=2114.2 gflops=1.1 gbps=0.8 ws=0.1 MB
+--- v2 stress --n 8192 --d 33 --b 3 --k 9 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.570 ms min=1.570 ms qps=1911.0 gflops=1.0 gbps=0.7 ws=0.1 MB
+--- v2 stress --n 8192 --d 33 --b 3 --k 9 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.580 ms min=1.580 ms qps=1898.7 gflops=1.0 gbps=0.7 ws=0.1 MB
+--- v2 stress --n 8192 --d 33 --b 3 --k 16 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.817 ms min=1.817 ms qps=1651.4 gflops=0.9 gbps=0.6 ws=0.1 MB
+--- v2 stress --n 8192 --d 33 --b 3 --k 16 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.673 ms min=1.673 ms qps=1792.9 gflops=1.0 gbps=0.6 ws=0.1 MB
+--- v2 stress --n 8192 --d 33 --b 3 --k 17 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=2.871 ms min=2.871 ms qps=1044.9 gflops=0.6 gbps=0.4 ws=0.1 MB
+--- v2 stress --n 8192 --d 33 --b 3 --k 17 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=2.867 ms min=2.867 ms qps=1046.2 gflops=0.6 gbps=0.4 ws=0.1 MB
+--- v2 stress --n 8192 --d 33 --b 3 --k 32 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=4.464 ms min=4.464 ms qps=672.0 gflops=0.4 gbps=0.2 ws=0.1 MB
+--- v2 stress --n 8192 --d 33 --b 3 --k 32 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=4.787 ms min=4.787 ms qps=626.6 gflops=0.3 gbps=0.2 ws=0.1 MB
+--- v2 stress --n 8192 --d 33 --b 3 --k 33 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=2.849 ms min=2.849 ms qps=1052.8 gflops=0.6 gbps=0.4 ws=0.1 MB
+--- v2 stress --n 8192 --d 33 --b 3 --k 33 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=0.9899 median=2.825 ms min=2.825 ms qps=1062.0 gflops=0.6 gbps=0.4 ws=0.1 MB
+--- v2 stress --n 8192 --d 33 --b 3 --k 64 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=3.485 ms min=3.485 ms qps=860.9 gflops=0.5 gbps=0.3 ws=0.1 MB
+--- v2 stress --n 8192 --d 33 --b 3 --k 64 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=3.583 ms min=3.583 ms qps=837.2 gflops=0.5 gbps=0.3 ws=0.1 MB
+--- v2 stress --n 8192 --d 33 --b 3 --k 65 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=6.199 ms min=6.199 ms qps=483.9 gflops=0.3 gbps=0.2 ws=0.1 MB
+--- v2 stress --n 8192 --d 33 --b 3 --k 65 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=6.075 ms min=6.075 ms qps=493.8 gflops=0.3 gbps=0.2 ws=0.1 MB
+--- v2 stress --n 8192 --d 33 --b 3 --k 128 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=15.301 ms min=15.301 ms qps=196.1 gflops=0.1 gbps=0.1 ws=0.1 MB
+--- v2 stress --n 8192 --d 33 --b 3 --k 128 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=15.597 ms min=15.597 ms qps=192.3 gflops=0.1 gbps=0.1 ws=0.1 MB
+--- v2 stress --n 8192 --d 33 --b 3 --k 129 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=21.786 ms min=21.786 ms qps=137.7 gflops=0.1 gbps=0.0 ws=0.1 MB
+--- v2 stress --n 8192 --d 33 --b 3 --k 129 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=23.091 ms min=23.091 ms qps=129.9 gflops=0.1 gbps=0.0 ws=0.1 MB
+--- v2 stress --n 8192 --d 33 --b 3 --k 255 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=66.227 ms min=66.227 ms qps=45.3 gflops=0.0 gbps=0.0 ws=0.1 MB
+--- v2 stress --n 8192 --d 33 --b 3 --k 255 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=63.195 ms min=63.195 ms qps=47.5 gflops=0.0 gbps=0.0 ws=0.1 MB
+--- v2 stress --n 8192 --d 33 --b 3 --k 256 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=66.095 ms min=66.095 ms qps=45.4 gflops=0.0 gbps=0.0 ws=0.1 MB
+--- v2 stress --n 8192 --d 33 --b 3 --k 256 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=67.725 ms min=67.725 ms qps=44.3 gflops=0.0 gbps=0.0 ws=0.1 MB
+--- v2 stress --n 8193 --d 33 --b 3 --k 1 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.438 ms min=1.438 ms qps=2086.7 gflops=1.1 gbps=0.8 ws=0.1 MB
+--- v2 stress --n 8193 --d 33 --b 3 --k 1 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.243 ms min=1.243 ms qps=2412.6 gflops=1.3 gbps=0.9 ws=0.1 MB
+--- v2 stress --n 8193 --d 33 --b 3 --k 2 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.281 ms min=1.281 ms qps=2341.5 gflops=1.3 gbps=0.8 ws=0.1 MB
+--- v2 stress --n 8193 --d 33 --b 3 --k 2 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.276 ms min=1.276 ms qps=2351.0 gflops=1.3 gbps=0.8 ws=0.1 MB
+--- v2 stress --n 8193 --d 33 --b 3 --k 3 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.362 ms min=1.362 ms qps=2203.4 gflops=1.2 gbps=0.8 ws=0.1 MB
+--- v2 stress --n 8193 --d 33 --b 3 --k 3 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.423 ms min=1.423 ms qps=2107.7 gflops=1.1 gbps=0.8 ws=0.1 MB
+--- v2 stress --n 8193 --d 33 --b 3 --k 4 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.391 ms min=1.391 ms qps=2156.2 gflops=1.2 gbps=0.8 ws=0.1 MB
+--- v2 stress --n 8193 --d 33 --b 3 --k 4 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.206 ms min=1.206 ms qps=2488.3 gflops=1.3 gbps=0.9 ws=0.1 MB
+--- v2 stress --n 8193 --d 33 --b 3 --k 5 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.386 ms min=1.386 ms qps=2163.7 gflops=1.2 gbps=0.8 ws=0.1 MB
+--- v2 stress --n 8193 --d 33 --b 3 --k 5 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.326 ms min=1.326 ms qps=2262.6 gflops=1.2 gbps=0.8 ws=0.1 MB
+--- v2 stress --n 8193 --d 33 --b 3 --k 8 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.335 ms min=1.335 ms qps=2246.8 gflops=1.2 gbps=0.8 ws=0.1 MB
+--- v2 stress --n 8193 --d 33 --b 3 --k 8 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.329 ms min=1.329 ms qps=2257.1 gflops=1.2 gbps=0.8 ws=0.1 MB
+--- v2 stress --n 8193 --d 33 --b 3 --k 9 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.575 ms min=1.575 ms qps=1904.9 gflops=1.0 gbps=0.7 ws=0.1 MB
+--- v2 stress --n 8193 --d 33 --b 3 --k 9 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.464 ms min=1.464 ms qps=2048.7 gflops=1.1 gbps=0.7 ws=0.1 MB
+--- v2 stress --n 8193 --d 33 --b 3 --k 16 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.557 ms min=1.557 ms qps=1927.3 gflops=1.0 gbps=0.7 ws=0.1 MB
+--- v2 stress --n 8193 --d 33 --b 3 --k 16 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.495 ms min=1.495 ms qps=2007.3 gflops=1.1 gbps=0.7 ws=0.1 MB
+--- v2 stress --n 8193 --d 33 --b 3 --k 17 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=2.550 ms min=2.550 ms qps=1176.5 gflops=0.6 gbps=0.4 ws=0.1 MB
+--- v2 stress --n 8193 --d 33 --b 3 --k 17 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=2.486 ms min=2.486 ms qps=1206.8 gflops=0.7 gbps=0.4 ws=0.1 MB
+--- v2 stress --n 8193 --d 33 --b 3 --k 32 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=3.398 ms min=3.398 ms qps=882.9 gflops=0.5 gbps=0.3 ws=0.1 MB
+--- v2 stress --n 8193 --d 33 --b 3 --k 32 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=3.707 ms min=3.707 ms qps=809.3 gflops=0.4 gbps=0.3 ws=0.1 MB
+--- v2 stress --n 8193 --d 33 --b 3 --k 33 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=2.552 ms min=2.552 ms qps=1175.6 gflops=0.6 gbps=0.4 ws=0.1 MB
+--- v2 stress --n 8193 --d 33 --b 3 --k 33 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=0.9899 median=2.552 ms min=2.552 ms qps=1175.4 gflops=0.6 gbps=0.4 ws=0.1 MB
+--- v2 stress --n 8193 --d 33 --b 3 --k 64 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=2.918 ms min=2.918 ms qps=1028.0 gflops=0.6 gbps=0.4 ws=0.1 MB
+--- v2 stress --n 8193 --d 33 --b 3 --k 64 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=2.997 ms min=2.997 ms qps=1000.9 gflops=0.5 gbps=0.4 ws=0.1 MB
+--- v2 stress --n 8193 --d 33 --b 3 --k 65 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=5.652 ms min=5.652 ms qps=530.8 gflops=0.3 gbps=0.2 ws=0.1 MB
+--- v2 stress --n 8193 --d 33 --b 3 --k 65 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=4.978 ms min=4.978 ms qps=602.6 gflops=0.3 gbps=0.2 ws=0.1 MB
+--- v2 stress --n 8193 --d 33 --b 3 --k 128 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=12.283 ms min=12.283 ms qps=244.2 gflops=0.1 gbps=0.1 ws=0.1 MB
+--- v2 stress --n 8193 --d 33 --b 3 --k 128 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=12.130 ms min=12.130 ms qps=247.3 gflops=0.1 gbps=0.1 ws=0.1 MB
+--- v2 stress --n 8193 --d 33 --b 3 --k 129 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=21.474 ms min=21.474 ms qps=139.7 gflops=0.1 gbps=0.1 ws=0.1 MB
+--- v2 stress --n 8193 --d 33 --b 3 --k 129 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=22.344 ms min=22.344 ms qps=134.3 gflops=0.1 gbps=0.0 ws=0.1 MB
+--- v2 stress --n 8193 --d 33 --b 3 --k 255 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=62.521 ms min=62.521 ms qps=48.0 gflops=0.0 gbps=0.0 ws=0.1 MB
+--- v2 stress --n 8193 --d 33 --b 3 --k 255 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=67.819 ms min=67.819 ms qps=44.2 gflops=0.0 gbps=0.0 ws=0.1 MB
+--- v2 stress --n 8193 --d 33 --b 3 --k 256 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=61.471 ms min=61.471 ms qps=48.8 gflops=0.0 gbps=0.0 ws=0.1 MB
+--- v2 stress --n 8193 --d 33 --b 3 --k 256 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=66.240 ms min=66.240 ms qps=45.3 gflops=0.0 gbps=0.0 ws=0.1 MB
+--- v2 stress --n 16385 --d 33 --b 3 --k 1 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.300 ms min=1.300 ms qps=2308.4 gflops=2.5 gbps=1.7 ws=0.2 MB
+--- v2 stress --n 16385 --d 33 --b 3 --k 1 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.334 ms min=1.334 ms qps=2249.3 gflops=2.4 gbps=1.6 ws=0.2 MB
+--- v2 stress --n 16385 --d 33 --b 3 --k 2 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.166 ms min=1.166 ms qps=2572.0 gflops=2.8 gbps=1.9 ws=0.2 MB
+--- v2 stress --n 16385 --d 33 --b 3 --k 2 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.224 ms min=1.224 ms qps=2450.1 gflops=2.6 gbps=1.8 ws=0.2 MB
+--- v2 stress --n 16385 --d 33 --b 3 --k 3 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.288 ms min=1.288 ms qps=2329.4 gflops=2.5 gbps=1.7 ws=0.2 MB
+--- v2 stress --n 16385 --d 33 --b 3 --k 3 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.483 ms min=1.483 ms qps=2023.0 gflops=2.2 gbps=1.5 ws=0.2 MB
+--- v2 stress --n 16385 --d 33 --b 3 --k 4 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.245 ms min=1.245 ms qps=2409.3 gflops=2.6 gbps=1.7 ws=0.2 MB
+--- v2 stress --n 16385 --d 33 --b 3 --k 4 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.337 ms min=1.337 ms qps=2244.2 gflops=2.4 gbps=1.6 ws=0.2 MB
+--- v2 stress --n 16385 --d 33 --b 3 --k 5 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.310 ms min=1.310 ms qps=2290.6 gflops=2.5 gbps=1.7 ws=0.2 MB
+--- v2 stress --n 16385 --d 33 --b 3 --k 5 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.265 ms min=1.265 ms qps=2371.7 gflops=2.6 gbps=1.7 ws=0.2 MB
+--- v2 stress --n 16385 --d 33 --b 3 --k 8 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.324 ms min=1.324 ms qps=2265.5 gflops=2.4 gbps=1.6 ws=0.2 MB
+--- v2 stress --n 16385 --d 33 --b 3 --k 8 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.354 ms min=1.354 ms qps=2216.4 gflops=2.4 gbps=1.6 ws=0.2 MB
+--- v2 stress --n 16385 --d 33 --b 3 --k 9 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.491 ms min=1.491 ms qps=2012.4 gflops=2.2 gbps=1.5 ws=0.2 MB
+--- v2 stress --n 16385 --d 33 --b 3 --k 9 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.488 ms min=1.488 ms qps=2016.3 gflops=2.2 gbps=1.5 ws=0.2 MB
+--- v2 stress --n 16385 --d 33 --b 3 --k 16 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.631 ms min=1.631 ms qps=1839.9 gflops=2.0 gbps=1.3 ws=0.2 MB
+--- v2 stress --n 16385 --d 33 --b 3 --k 16 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.769 ms min=1.769 ms qps=1696.2 gflops=1.8 gbps=1.2 ws=0.2 MB
+--- v2 stress --n 16385 --d 33 --b 3 --k 17 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=3.358 ms min=3.358 ms qps=893.3 gflops=1.0 gbps=0.6 ws=0.2 MB
+--- v2 stress --n 16385 --d 33 --b 3 --k 17 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=3.195 ms min=3.195 ms qps=938.9 gflops=1.0 gbps=0.7 ws=0.2 MB
+--- v2 stress --n 16385 --d 33 --b 3 --k 32 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=4.559 ms min=4.559 ms qps=658.0 gflops=0.7 gbps=0.5 ws=0.2 MB
+--- v2 stress --n 16385 --d 33 --b 3 --k 32 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=0.9896 median=4.450 ms min=4.450 ms qps=674.1 gflops=0.7 gbps=0.5 ws=0.2 MB
+--- v2 stress --n 16385 --d 33 --b 3 --k 33 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=2.908 ms min=2.908 ms qps=1031.8 gflops=1.1 gbps=0.7 ws=0.2 MB
+--- v2 stress --n 16385 --d 33 --b 3 --k 33 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=0.9899 median=2.834 ms min=2.834 ms qps=1058.4 gflops=1.1 gbps=0.8 ws=0.2 MB
+--- v2 stress --n 16385 --d 33 --b 3 --k 64 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=3.691 ms min=3.691 ms qps=812.9 gflops=0.9 gbps=0.6 ws=0.2 MB
+--- v2 stress --n 16385 --d 33 --b 3 --k 64 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=3.630 ms min=3.630 ms qps=826.4 gflops=0.9 gbps=0.6 ws=0.2 MB
+--- v2 stress --n 16385 --d 33 --b 3 --k 65 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=5.800 ms min=5.800 ms qps=517.2 gflops=0.6 gbps=0.4 ws=0.2 MB
+--- v2 stress --n 16385 --d 33 --b 3 --k 65 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=5.866 ms min=5.866 ms qps=511.4 gflops=0.6 gbps=0.4 ws=0.2 MB
+--- v2 stress --n 16385 --d 33 --b 3 --k 128 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=15.669 ms min=15.669 ms qps=191.5 gflops=0.2 gbps=0.1 ws=0.2 MB
+--- v2 stress --n 16385 --d 33 --b 3 --k 128 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=17.502 ms min=17.502 ms qps=171.4 gflops=0.2 gbps=0.1 ws=0.2 MB
+--- v2 stress --n 16385 --d 33 --b 3 --k 129 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=23.494 ms min=23.494 ms qps=127.7 gflops=0.1 gbps=0.1 ws=0.2 MB
+--- v2 stress --n 16385 --d 33 --b 3 --k 129 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=22.463 ms min=22.463 ms qps=133.6 gflops=0.1 gbps=0.1 ws=0.2 MB
+--- v2 stress --n 16385 --d 33 --b 3 --k 255 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=54.447 ms min=54.447 ms qps=55.1 gflops=0.1 gbps=0.0 ws=0.2 MB
+--- v2 stress --n 16385 --d 33 --b 3 --k 255 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=55.030 ms min=55.030 ms qps=54.5 gflops=0.1 gbps=0.0 ws=0.2 MB
+--- v2 stress --n 16385 --d 33 --b 3 --k 256 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=58.380 ms min=58.380 ms qps=51.4 gflops=0.1 gbps=0.0 ws=0.2 MB
+--- v2 stress --n 16385 --d 33 --b 3 --k 256 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=61.801 ms min=61.801 ms qps=48.5 gflops=0.1 gbps=0.0 ws=0.2 MB
+--- v2 stress --n 200000 --d 65 --b 3 --k 129 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=42.850 ms min=42.850 ms qps=70.0 gflops=1.8 gbps=1.2 ws=2.4 MB
+--- v2 stress --n 200000 --d 65 --b 3 --k 129 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=0.9974 median=38.257 ms min=38.257 ms qps=78.4 gflops=2.0 gbps=1.4 ws=2.4 MB
+--- v2 stress --n 200000 --d 65 --b 3 --k 256 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=110.233 ms min=110.233 ms qps=27.2 gflops=0.7 gbps=0.5 ws=2.4 MB
+--- v2 stress --n 200000 --d 65 --b 3 --k 256 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=0.9987 median=105.853 ms min=105.853 ms qps=28.3 gflops=0.7 gbps=0.5 ws=2.4 MB
+--- v2 stress --n 256 --d 1 --b 5 --k 256 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=3.297 ms min=3.297 ms qps=1516.4 gflops=0.0 gbps=0.0 ws=0.0 MB
+--- v2 stress --n 8193 --d 768 --b 1 --k 256
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=47.630 ms min=47.630 ms qps=21.0 gflops=0.3 gbps=0.5 ws=0.0 MB
+--- v2 stress --n 37 --d 3 --b 129 --k 37 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.633 ms min=1.633 ms qps=79003.8 gflops=0.0 gbps=0.0 ws=0.1 MB
+--- v2 stress --n 91149 --d 10 --b 3 --k 8 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.442 ms min=1.442 ms qps=2080.7 gflops=3.8 gbps=2.5 ws=1.0 MB
+--- v2 stress --n 82678 --d 80 --b 5 --k 129 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=0.9984 median=22.104 ms min=22.104 ms qps=226.2 gflops=3.0 gbps=1.2 ws=1.6 MB
+--- v2 stress --n 98453 --d 116 --b 3 --k 255 --dist clustered
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=50.881 ms min=50.881 ms qps=59.0 gflops=1.3 gbps=0.9 ws=1.2 MB
+--- v2 stress --n 98409 --d 59 --b 4 --k 2 --dist clustered
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.765 ms min=1.765 ms qps=2266.8 gflops=26.3 gbps=13.2 ws=1.5 MB
+--- v2 stress --n 78103 --d 36 --b 1 --k 4 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.868 ms min=1.868 ms qps=535.4 gflops=3.0 gbps=6.0 ws=0.3 MB
+--- v2 stress --n 77359 --d 66 --b 5 --k 16 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=2.023 ms min=2.023 ms qps=2471.2 gflops=25.2 gbps=10.1 ws=1.5 MB
+--- v2 stress --n 21215 --d 180 --b 2 --k 128 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=12.092 ms min=12.092 ms qps=165.4 gflops=1.3 gbps=1.3 ws=0.2 MB
+--- v2 stress --n 51901 --d 46 --b 2 --k 9 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.557 ms min=1.557 ms qps=1284.9 gflops=6.1 gbps=6.1 ws=0.4 MB
+--- v2 stress --n 18161 --d 116 --b 1 --k 2 --dist clustered
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.401 ms min=1.401 ms qps=713.9 gflops=3.0 gbps=6.0 ws=0.1 MB
+--- v2 stress --n 6688 --d 13 --b 2 --k 8 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.458 ms min=1.458 ms qps=1371.6 gflops=0.2 gbps=0.2 ws=0.1 MB
+--- v2 stress --n 53701 --d 23 --b 1 --k 2 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.457 ms min=1.457 ms qps=686.1 gflops=1.7 gbps=3.4 ws=0.2 MB
+--- v2 stress --n 31836 --d 65 --b 2 --k 255 --dist clustered
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=51.828 ms min=51.828 ms qps=38.6 gflops=0.2 gbps=0.2 ws=0.3 MB
+--- v2 stress --n 121895 --d 126 --b 4 --k 2 --dist clustered
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=2.221 ms min=2.221 ms qps=1800.9 gflops=55.3 gbps=27.7 ws=1.9 MB
+--- v2 stress --n 46195 --d 100 --b 4 --k 64 --dist clustered
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=4.185 ms min=4.185 ms qps=955.8 gflops=8.8 gbps=4.4 ws=0.7 MB
+--- v2 stress --n 135484 --d 133 --b 5 --k 5 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=2.470 ms min=2.470 ms qps=2024.5 gflops=73.0 gbps=29.2 ws=2.6 MB
+--- v2 stress --n 18530 --d 140 --b 5 --k 4 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.423 ms min=1.423 ms qps=3513.3 gflops=18.2 gbps=7.3 ws=0.4 MB
+--- v2 stress --n 36563 --d 158 --b 5 --k 32 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=5.596 ms min=5.596 ms qps=893.6 gflops=10.3 gbps=4.1 ws=0.7 MB
+--- v2 stress --n 96294 --d 84 --b 5 --k 64 --dist clustered
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=7.283 ms min=7.283 ms qps=686.6 gflops=11.1 gbps=4.4 ws=1.9 MB
+--- v2 stress --n 17 --d 174 --b 3 --k 2 --dist clustered
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.159 ms min=1.159 ms qps=2588.1 gflops=0.0 gbps=0.0 ws=0.0 MB
+--- v2 stress --n 9453 --d 86 --b 4 --k 129 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=0.9961 median=17.682 ms min=17.682 ms qps=226.2 gflops=0.4 gbps=0.2 ws=0.2 MB
+--- v2 stress --n 31316 --d 47 --b 3 --k 16 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.766 ms min=1.766 ms qps=1698.7 gflops=5.0 gbps=3.3 ws=0.4 MB
+--- v2 stress --n 82731 --d 79 --b 5 --k 16 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.995 ms min=1.995 ms qps=2506.7 gflops=32.8 gbps=13.1 ws=1.6 MB
+--- v2 stress --n 109733 --d 44 --b 4 --k 4 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.659 ms min=1.659 ms qps=2411.8 gflops=23.3 gbps=11.6 ws=1.7 MB
+--- v2 stress --n 151955 --d 107 --b 5 --k 128 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=23.524 ms min=23.524 ms qps=212.5 gflops=6.9 gbps=2.8 ws=3.0 MB
+--- v2 stress --n 42150 --d 75 --b 1 --k 3 --dist clustered
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.546 ms min=1.546 ms qps=646.7 gflops=4.1 gbps=8.2 ws=0.2 MB
+--- v2 stress --n 15889 --d 78 --b 2 --k 8 --dist clustered
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.432 ms min=1.432 ms qps=1397.1 gflops=3.5 gbps=3.5 ws=0.1 MB
+--- v2 stress --n 193002 --d 57 --b 2 --k 3 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=2.089 ms min=2.089 ms qps=957.4 gflops=21.1 gbps=21.1 ws=1.5 MB
+--- v2 stress --n 173940 --d 7 --b 3 --k 5 --dist clustered
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.555 ms min=1.555 ms qps=1929.2 gflops=4.7 gbps=3.1 ws=2.0 MB
+--- v2 stress --n 93920 --d 126 --b 2 --k 255 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=67.979 ms min=67.979 ms qps=29.4 gflops=0.7 gbps=0.7 ws=0.8 MB
+--- v2 stress --n 163797 --d 159 --b 5 --k 64 --dist gauss
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=11.305 ms min=11.305 ms qps=442.3 gflops=23.0 gbps=9.2 ws=3.2 MB
+T05 STRESS: PASS (173 runs)
+[exit 0]

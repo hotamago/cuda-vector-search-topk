@@ -1,0 +1,306 @@
+\section{Thiết kế thuật toán song song}
+Mỗi phiên bản chỉ thêm một ý tưởng so với phiên bản trước để đo được đóng góp riêng.
+
+\begin{table}[htbp]\centering
+\caption{Các phiên bản cài đặt}
+\begin{tabular}{@{}lll@{}}\toprule
+Phiên bản & Tính điểm & Chọn Top-K \\\midrule
+\texttt{cpu\_seq} & Vòng lặp tuần tự & Heap kích thước $K$ \\
+\texttt{cpu\_opt} & Blocking, nhiều accumulator & Heap và ngưỡng \\
+\texttt{v0\_naive} & Một thread cho một cặp truy vấn, vector & Một thread cho một truy vấn \\
+\texttt{v1\_tiled} & Tiling shared memory, register blocking & Như v0 \\
+\texttt{v2\_blocktopk} & Như v1 & Phân cấp thread, block, grid \\
+\texttt{v3\_fused} & Gộp với bước chọn & Ngưỡng theo block \\
+\texttt{v4\_half} & Như v3, nạp $X$ dạng FP16 & Như v3 \\
+\texttt{v5\_stream} & v3 trên từng chunk chép từ host & Trộn theo chunk, 1 hoặc 2 GPU \\
+\bottomrule\end{tabular}
+\end{table}
+
+\subsection{Baseline CPU tối ưu}\label{sec:cpu-opt}
+\texttt{cpu\_opt} áp dụng vector hoá và phân khối bộ nhớ đệm trên một luồng CPU (không dùng BLAS) để
+làm mốc so sánh công bằng cho GPU.
+
+\paragraph{Vector hoá, phân khối và lọc ngưỡng.} Để tránh chuỗi phụ thuộc cộng số thực khi không bật
+\texttt{-ffast-math}, \texttt{cpu\_opt} tổ chức vi nhân kiểu GEMM gồm $6$ vector cơ sở và $16$ truy
+vấn ($96$ biến tích luỹ trong $12$ thanh ghi AVX2, dùng \texttt{vector\_size} của GCC), giữ nguyên
+thứ tự cộng $j=0,\dots,D-1$. $Q$ được chuyển vị thành các panel $D\times 16$ (8~KB tại $D=128$, vừa
+L1) và $X$ duyệt theo ô 128~KB (vừa L2), giúp $X$ chỉ qua bus bộ nhớ một lần. Khi heap đủ $K$ phần
+tử, phép so sánh ngưỡng vector hoá trên cả 16 làn loại hầu hết ứng viên (chỉ cập nhật khoảng
+$K(1+\ln(N/K))$ lần mỗi truy vấn).
+
+\paragraph{Kết quả.} Tại E1 (Xeon @ 2,00~GHz, một luồng), \texttt{cpu\_opt} mất 267,2~ms, nhanh hơn
+\texttt{cpu\_seq} (8304,6~ms) 31,1 lần (61,3~GFLOP/s) và khớp ground truth; cùng phiên,
+\texttt{v3\_fused} (10,16~ms) và \texttt{v4\_half} (9,33~ms) nhanh hơn \texttt{cpu\_opt} 26,3 và 28,6
+lần.\footnote{Số liệu gốc: \texttt{results/raw/20261121T205402Z\_thuong\_dbf8f19*}.}
+
+\subsection{Tính điểm bằng tiling}\label{sec:v1}
+\texttt{v1\_tiled} giữ nguyên kernel chọn tuần tự của v0 và chỉ thay giai đoạn tính điểm.
+
+\paragraph{Ánh xạ thread và tái sử dụng dữ liệu.} Ma trận $S=QX^\top$ chia thành các ô
+$T_Q\times T_N=64\times 64$ do một block $16\times 16=256$ thread xử lý (lưới
+$\lceil N/T_N\rceil\times\lceil B/T_Q\rceil$). Block duyệt trục $D$ theo đoạn $T_D=16$: nạp đoạn
+$Q, X$ vào shared memory, đồng bộ \texttt{\_\_syncthreads}, cộng dồn vào vi ô $R_Q\times R_N=4\times 4$
+(16 thanh ghi/thread), rồi đồng bộ trước đoạn kế tiếp và chỉ ghi $S$ sau đoạn cuối. Nhờ đó, lượng
+đọc global trên mỗi score giảm từ $2D$ xuống $D(1/T_Q+1/T_N)=D/32$ (khoảng $T_Q$ lần), và ở thanh
+ghi chỉ cần $R_Q+R_N=8$ lần đọc shared memory cho $16$ phép nhân--cộng ($0{,}5$ lần đọc/phép).
+
+\paragraph{Truy cập bộ nhớ và kích thước lẻ.} Thread $t$ nạp phần tử $e=t+256\ell$ theo hàng ngang nên
+mỗi nửa warp đọc 16 từ liên tiếp (coalesced). Shared memory lưu dạng chuyển vị \texttt{[$T_D$][$T_N$+1]}
+với một cột đệm giúp tránh xung đột bank 16 đường (đưa về tối đa 2 đường); khi tính, thread $(t_y,t_x)$
+đọc cột $t_x+16c$ của $X$ không xung đột và phát rộng (broadcast) giá trị $Q$. Phần tử ngoài $N, B, D$
+nạp bằng $0$, không thread nào thoát sớm nên an toàn trước \texttt{\_\_syncthreads}; bộ test với
+$N=37$, $D=3$, $D=127$ và điểm trùng đều đạt.
+
+{\footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{0.88}
+\begin{table}[htbp]\centering
+\caption{Thời gian kernel tính điểm của \texttt{v1\_tiled} theo tham số tile tại E1}
+\label{tab:v1-tiles}
+\begin{tabular}{@{}rcrrr@{}}\toprule
+$T_D$ & $R_Q \times R_N$ & Ô của block & Shared memory (KB) & Thời gian (ms) \\\midrule
+16 & $4 \times 8$ & $64 \times 128$  & 12,1 & \best{5,33} \\
+16 & $4 \times 4$ & $64 \times 64$   & 8,1  & 5,54 \\
+16 & $8 \times 8$ & $128 \times 128$ & 16,1 & 6,16 \\
+32 & $4 \times 4$ & $64 \times 64$   & 16,3 & 6,31 \\
+8  & $4 \times 4$ & $64 \times 64$   & 4,1  & 6,49 \\
+8  & $8 \times 8$ & $128 \times 128$ & 8,1  & 6,94 \\
+16 & $8 \times 4$ & $128 \times 64$  & 12,1 & 8,17 \\
+16 & $2 \times 2$ & $32 \times 32$   & 4,1  & 10,95 \\
+32 & $8 \times 8$ & $128 \times 128$ & 32,3 & 11,99 \\
+\bottomrule\end{tabular}
+\end{table}
+}
+
+\paragraph{Chọn tham số và hiệu quả.} Bảng~\ref{tab:v1-tiles} đo chín bộ tile tại E1 bằng
+nsys.\footnote{Số liệu gốc: \texttt{results/raw/20261116T190748Z\_tung\_699a455*}.} Vi ô $2\times 2$
+chậm gần gấp đôi; $T_D=32, 8\times 8$ dùng 32,3~KB shared memory nên mỗi SM 64~KB chỉ chứa 1 block;
+$T_D=8$ tăng gấp đôi số lần đồng bộ; $T_Q=128$ dư một nửa khi $B=64$ ($8\times 4$ chậm hơn hẳn
+$4\times 8$). Bộ $4\times 8$ chỉ hơn $4\times 4$ khoảng 4\% tại $B=64$ nên bản chính giữ $T_D=16$,
+$R_Q=R_N=4$. Tại E1, kernel tính điểm giảm từ 348,4~ms (v0) xuống 5,54~ms (63$\times$, 2,96~TFLOPS,
+36\% đỉnh T4), nhưng tổng thời gian chỉ giảm từ 489,4 xuống 142,1~ms (3,4$\times$) do bước chọn tuần tự
+chiếm 96\%.
+
+\subsection{Top-K phân cấp}\label{sec:v2}
+\texttt{v2\_blocktopk} giữ kernel tính điểm và ma trận $S$ của v1, chỉ thay bước chọn. Mỗi truy vấn
+chia $S$ thành $G=\lceil N/8192\rceil$ đoạn; mỗi block dùng $T$ thread đọc kề nhau theo thứ tự
+\texttt{vs\_better} và giữ tối đa $K$ cặp $(\text{score},\text{index})$.
+
+\paragraph{Trộn, bộ nhớ và giới hạn.} Danh sách được đệm $(-\infty, 2^{31}-1)$ lên $C=2^{\lceil\log_2 K\rceil}$,
+hai dãy $A,B$ rút gọn bằng $C_i=\max_{\succ}(A_i,B_{C-1-i})$ rồi sắp bằng mạng bitonic trong shared
+memory~\cite{batcher1968sorting,shanbhag2018topk} theo cây reduction~\cite{harris2007reduction}. Kernel
+thứ hai dùng một block/truy vấn trộn $G K$ ứng viên nhờ tính kết hợp của Top-K. Workspace gồm $4BN$
+byte cho $S$ và $8B\lceil N/8192\rceil K$ byte cho ứng viên. Để vừa shared memory ($TC$ cặp), $T$ giảm
+từ 128 ($K\le 16$) xuống 8 ($129\le K\le 256$) và trả \texttt{UNSUPPORTED} khi $K>256$. Tại $N=10^6,
+B=64, K=256$ (nsys), \texttt{block\_topk} mất 3,84~giây (99,1\% thời gian GPU), tính điểm mất 5,56~ms
+và trộn cuối 27,4~ms.
+
+\paragraph{Kết quả trên T4.} Tại E1, đo xen kẽ trong một phiên Kaggle cho v1 142,79/142,76~ms và v2
+24,28/27,88~ms (nhanh hơn 5,1--5,9$\times$), workspace tăng từ 244,14 lên 244,74~MiB (+0,60~MiB). Phiên
+nsys riêng ghi nhận \texttt{block\_topk} chiếm 71--72\% (24,4--25,1~ms, giảm từ 137~ms của v1), tính điểm
+28\% (10,2--11,4~ms so với 5,57~ms ở v1, xung nhịp 1095--1590~MHz, chỉ 3/61 mẫu chạm cờ công suất), và
+\texttt{final\_topk} 0,4\% (0,13~ms). \texttt{make test}, smoke (\texttt{SMOKE: PASS}) và
+\texttt{scripts/t05\_stress.sh} (173 cấu hình biên) đều đạt \texttt{verified=PASS}.\footnote{Số liệu gốc:
+\path{results/raw/20261117T165223Z_chinh_4777268*}, \path{174033Z_chinh_4c5e954-dirty_t05check_log.txt},
+\path{20261118T011857Z_chinh_b6761cb*}.}
+
+\subsection{Gộp kernel}\label{sec:v3}
+\texttt{v3\_fused} không tạo ma trận $S$: mỗi ô điểm được chọn ngay khi còn trong thanh ghi, nên global
+memory chỉ nhận $K$ ứng viên tốt nhất của mỗi block. Phần tính điểm giữ lược đồ của v1 ($T_D = 16$, vi ô
+$4 \times 4$), nên chênh lệch với v1 đến từ việc gộp và từ phần chọn. Phần chọn được cài riêng trong
+\texttt{v3\_fused.cu}, không dùng mã của v2.
+
+\paragraph{Tổ chức.} Kernel thứ nhất chạy trên lưới $G \times \lceil B/T_Q \rceil$ block. Block $(g, j)$
+giữ ô truy vấn thứ $j$ và lần lượt xử lý các ô con $g, g+G, g+2G, \dots$, mỗi ô con gồm $T_N = 64$
+vector. Nhờ vậy, các block chạy cùng lúc đọc những vùng kề nhau của $X$, giống các block liên tiếp của v1.
+Với mỗi truy vấn trong ô, block giữ trong shared memory một danh sách $K$ cặp tốt nhất đã thấy, sắp theo
+$\succ$. $G$ được chọn để cả lưới vừa đúng một lượt block thường trú, tức
+$G = \lceil s \cdot o / \lceil B/T_Q \rceil \rceil$ với $s$ là số SM và $o$ là số block mỗi SM theo
+occupancy. Ngoài ra mỗi block phải nhận ít nhất $4K$ vector, vì block thấy quá ít vector thì giữ lại
+gần hết chúng. Kernel thứ hai dùng một block cho mỗi truy vấn để trộn $G$ danh sách theo tính kết hợp
+của Top-K. Workspace vì vậy gồm $B \cdot G \cdot K$ cặp 8 byte, phụ thuộc kích thước GPU chứ không phụ
+thuộc $N$. Tại E1 trên T4, $G = 160$ và workspace là 0,78~MiB, trong khi ma trận $S$ của v1 chiếm 244~MiB.
+
+\paragraph{Lọc bằng ngưỡng.} Sau mỗi ô, thread so từng score trong vi ô của mình với phần tử thứ $K$
+của danh sách tương ứng, giống hàng đợi thread của WarpSelect trong FAISS~\cite{johnson2019billion}.
+Block thấy $m$ vector theo thứ tự ngẫu nhiên chỉ cập nhật danh sách khoảng $K(1 + \ln(m/K))$ lần mỗi
+truy vấn, nên gần như mọi score chỉ tốn một phép so sánh. Tại E1, mỗi block thấy $m \approx 6250$
+vector, nên theo mô hình danh sách chỉ đổi khoảng 74 lần (1,2\% số score) mỗi truy vấn; số score vượt
+ngưỡng nhiều hơn một chút vì ngưỡng chỉ được nâng sau mỗi ô. Score vượt ngưỡng được ghi vào bộ đệm 16 chỗ
+của truy vấn bằng \texttt{atomicAdd} trên shared memory. Khi bộ đệm đầy, các score còn lại chờ vòng sau
+và được lọc lại với ngưỡng đã tăng. \texttt{\_\_syncthreads\_or} báo cho cả block biết có ứng viên hay
+không, nên một ô không có ứng viên nào chỉ tốn thêm một lần đồng bộ.
+
+\paragraph{Trộn trong warp.} Mỗi warp trộn bộ đệm của một truy vấn vào danh sách. Các ứng viên (tối đa
+32) được sắp bằng mạng bitonic qua \texttt{\_\_shfl\_xor\_sync}. Sau đó mỗi phần tử tự tính vị trí cuối
+của mình thay vì chèn lần lượt. Ứng viên thứ $c$ trong thứ tự đã sắp nằm ở vị trí bằng số phần tử danh
+sách tốt hơn nó (tìm nhị phân) cộng $c$. Một phần tử của danh sách dời sang phải đúng bằng số ứng viên tốt
+hơn nó. Các phần tử được dời theo từng lô 32 từ cuối danh sách. Phần tử chỉ dời sang phải, nên mọi ô nó
+ghi vào đã được đọc trước đó, và hai phần tử không bao giờ ghi trùng một ô. Thứ tự $\succ$ xử lý cả điểm
+trùng, nên kết quả xác định và trùng đúng với đáp án tuần tự.
+
+\paragraph{Shared memory và hình dạng ô.} Bộ đệm ứng viên chỉ được dùng trong khoảng từ lần đọc cuối của
+một ô đến lần nạp đầu của ô kế tiếp, nên nó dùng chung vùng nhớ với hai ô $Q$ và $X$. Với $T_Q = 64$ và
+$K = 10$, mỗi block cần 8,4~KB cho các ô và 5~KB cho danh sách. Một SM 64~KB của T4 vì vậy chứa được
+bốn block, đúng giới hạn 1024 thread mỗi SM. Để có bốn block, mỗi thread phải dùng không quá 64 thanh
+ghi; v1 dùng 80 nên chỉ được ba block. Danh sách lớn dần theo $K$, nên khi $T_Q K \cdot 8$ byte vượt 36~KB, chương trình chuyển
+sang ô truy vấn nhỏ hơn: $T_Q = 64$ khi $K \le 72$, $32$ khi $K \le 144$, $16$ khi $K \le 288$, và $4$ cho
+tới $K = 1024$. Lô nhỏ cũng dùng ô nhỏ ($T_Q = 4$, vi ô $1 \times 1$ khi $B \le 4$), vì khi đó đọc $X$
+đúng một lần quan trọng hơn tái sử dụng thanh ghi.
+
+\paragraph{Nạp trước.} Mỗi block của v3 chạy rất lâu (98 ô con tại E1) và các block thường trú bắt đầu
+cùng lúc. Vì vậy chúng nạp và tính gần như đồng pha, và cả SM cùng chờ bộ nhớ. 15\,625 block ngắn của v1
+không gặp vấn đề này vì chúng bắt đầu lệch nhau. v3 nạp đoạn $D$ kế tiếp (hoặc đoạn đầu của ô con kế
+tiếp) vào thanh ghi trong lúc nhân đoạn hiện tại và trong lúc chọn, rồi mới ghi xuống shared memory. Khi
+$D$ chia hết cho 4, mỗi thread nạp bốn số liền nhau bằng một lệnh 16 byte.
+
+\paragraph{Kiểm thử.} Ngoài sáu cấu hình của \texttt{smoke}, \texttt{scripts/stress\_cuda.sh} chạy 60 cấu
+hình ngẫu nhiên với seed cố định ($N \le 2 \cdot 10^5$, $D \le 200$, $B \le 300$, ba phân phối). Script
+chạy thêm 12 cấu hình biên, gồm $K = N$, $K = 1024$ với $B = 1$, $D = 768$, $B = 2000$, và hai phía của
+mỗi điểm chuyển hình dạng ô. Mọi truy vấn của mọi cấu hình đều được so với đáp án độ chính xác kép.
+
+\paragraph{Số liệu.} Phần dưới dùng hai phiên Kaggle trên T4 (driver 580.178.04, CUDA 13.0) của mã cuối
+cùng; cả hai đạt \texttt{smoke}, phiên thứ hai đạt \texttt{stress\_cuda.sh} 72/72 và mọi hàng dùng đều
+\texttt{verified=PASS}.\footnote{\path{results/raw/20261117T110722Z_son_30a132f*} (khảo sát chính)
+và \path{20261117T111558Z_son_4b8d6e2*} (công suất); bảng sinh bằng \texttt{scripts/t06\_tables.py}.}
+
+{\footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{0.88}
+\resulttable{v3_n}{@{}lrrrr@{}}{& \multicolumn{2}{c}{\texttt{v1\_tiled}} & \multicolumn{2}{c}{\texttt{v3\_fused}} \\ \cmidrule(lr){2-3}\cmidrule(lr){4-5} $N$ & ms & Workspace (MiB) & ms & Workspace (MiB)}{Thời gian và workspace theo $N$ ($D = 128$, $B = 64$, $K = 10$)\label{tab:v3-n}}
+}
+
+\paragraph{Workspace và hai vùng roofline.} Bảng~\ref{tab:v3-n} cho thấy workspace v3 cố định ở
+0,77--0,78~MiB khi $N$ tăng 100 lần (v1 tăng từ 24~MiB lên 2,4~GiB, và 3,8~GiB ở $B=1024$); v3 nhanh
+hơn v1 12,3$\times$ tại E1 (142,4 vs 11,6~ms) và 16,4$\times$ tại $N=10^7$. Bảng~\ref{tab:v3-batch}
+khớp hình dạng hai vùng của roofline: với $B\le 4$ ($I_2\le 2$), v3 giữ ở 3,6--4,2~ms (120--145~GB/s,
+$\approx 40\%$ đỉnh) do chỉ đọc $X$ một lần, trong khi v1 luôn tính đủ ô 64 truy vấn (5,2--5,6~ms); từ
+$B=128$, thời gian v3 tăng 1,5--2$\times$ mỗi khi $B$ gấp đôi (điểm gãy gộp $I_2=25$ tại $B\approx 50$,
+tách $I_1=25$ tại $B\approx 229$).
+
+{\footnotesize\setlength{\tabcolsep}{3.5pt}\renewcommand{\arraystretch}{0.88}
+\resulttable{v3_batch}{@{}rrrrrrrrr@{}}{& & & \multicolumn{2}{c}{Cận dưới (ms)} & Tính điểm & \multicolumn{2}{c}{\texttt{v3\_fused} (ms)} & \\ \cmidrule(lr){4-5}\cmidrule(lr){7-8} $B$ & $I_1$ & $I_2$ & tách & gộp & v1 (ms) & nsys & event & TFLOPS}{Khảo sát theo batch ($N = 10^6$, $D = 128$, $K = 10$). Cận dưới là $\max(\text{FLOP}/8{,}1\,\text{TFLOPS}, \text{byte}/320\,\text{GB/s})$. TFLOPS tính theo cột nsys\label{tab:v3-batch}}
+}
+
+\paragraph{Ảnh hưởng của giới hạn công suất.} Do T4 bị giới hạn 70~W (cờ SW power cap xuất hiện ở 37\%
+mẫu phiên chính và 65\% phiên công suất, xung nhịp dao động từ 1,59~GHz xuống dưới 1~GHz), cột nsys và
+event của v3 lệch tới 1,7$\times$ ($B=8$: 5,74 vs 9,72~ms; E1: 11,4--14,3~ms). Trong Bảng~\ref{tab:v3-batch},
+kernel tính điểm v1 chạy ngắt quãng giữa các bước chọn dài 115--170~ms nên luôn giữ xung nhịp cao.
+\texttt{scripts/t06\_power.sh} đo công bằng bằng cách chạy liên tiếp kernel tính điểm v1 xen kẽ v3 (bỏ
+kernel chọn, Bảng~\ref{tab:v3-power}): tại E1, v1 mất 9,25--9,87~ms còn v3 mất 10,1--10,7~ms ($K=1$:
+9,19--9,95~ms, tức bước chọn tốn $\approx 8\%$), nên gộp kernel hoà đường tách lý tưởng (cộng 0,8~ms đọc
+$S$). Tại $B=1024$, v3 nhanh hơn v1 11--13\% (134,4--142,6 vs 151,3--162,9~ms) dù dùng nhiều hơn
+$\approx 4\%$ chu kỳ (143 vs 137--139 triệu), vì v3 giữ xung nhịp 1005--1065~MHz so với 840--915~MHz
+của v1 (phù hợp với việc không ghi 3,8~GiB ma trận $S$ ra DRAM).
+
+{\footnotesize\setlength{\tabcolsep}{3.5pt}\renewcommand{\arraystretch}{0.88}
+\resulttable{v3_power}{@{}rrrrrrrrr@{}}{& & & \multicolumn{3}{c}{Tính điểm v1, chạy liên tiếp} & \multicolumn{3}{c}{\texttt{v3\_fused}} \\ \cmidrule(lr){4-6}\cmidrule(lr){7-9} $B$ & $K$ & Lượt & ms & MHz & $10^6$ chu kỳ & ms & MHz & $10^6$ chu kỳ}{Cùng tải liên tiếp: trung vị 45 lần kernel (nsys); MHz là trung vị xung nhịp SM khi $\ge 55$~W\label{tab:v3-power}}
+}
+
+\paragraph{Kiểm chứng giả thuyết roofline.} Thực nghiệm xác nhận đúng hình dạng hai vùng theo $B$, nhưng
+tại E1 cả hai kernel đều cách xa trần (trong năm lần đo E1 của phiên T09, v3 đạt 1,4--1,6~TFLOPS, tức
+17--20\% đỉnh, và đọc $X$ ở 44--51~GB/s; v1 đạt 2,9~TFLOPS lúc rảnh và 1,7~TFLOPS khi chạy liên tiếp).
+Cổ chai vì vậy không ở băng thông DRAM. Nhiều khả năng nó nằm trong SM (vi ô $4\times 4$, đồng bộ) và ở
+trần 70~W, nhưng chưa có bộ đếm Nsight Compute để xác nhận. Phân tích chi tiết và ba lợi ích đo được nằm
+ở mục~\ref{sec:results-roofline}.
+
+{\footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{0.88}
+\resulttable{v3_k}{@{}rrrrrrr@{}}{& & \multicolumn{3}{c}{Thời gian (ms)} & & \\ \cmidrule(lr){3-5} $K$ & $T_Q$ & gauss & clustered & ties & Trộn & Workspace (MiB)}{Theo $K$ ($N = 10^6$, $D = 128$, $B = 64$). Trộn là tỉ lệ thời gian kernel thứ hai (nsys)\label{tab:v3-k}}
+}
+
+\paragraph{Theo $K$ và đối chứng thiết kế.} Theo Bảng~\ref{tab:v3-k}, kernel trộn chỉ chiếm tối đa
+1,4\%; chi phí tăng theo $K$ ($K=1024$ mất 119,6~ms) chủ yếu do $T_Q$ co từ 64 xuống 4 khiến $X$ đọc lại
+tối đa 16 lần. Ba phân phối dữ liệu có min sát nhau (16,2--16,8~ms tại $K=100$). Bảng~\ref{tab:v3-ablation}
+đo từng biến thể cùng cặp: bỏ nạp trước làm chậm v3 ở $B=1, 16, 64$ (E1 tăng từ 11,8 lên 17,3~ms trung vị;
+min 9,78 lên 14,8~ms), còn ở $B=1024$ (compute-bound) không nạp trước nhanh hơn 3\%. Đọc xen kẽ có lợi ở
+$B=1$ và 64 ($B=1$ dao động 2,78--3,84~ms giữa các cặp); bộ đệm 8, 16, 32 chỗ và 1--2 lượt block nằm
+trong dải 9,98--17,3~ms tại E1 nên giữ 16 chỗ và một lượt để không nhân đôi workspace.
+
+{\footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{0.88}
+\resulttable{v3_ablation}{@{}rrrrrr@{}}{& & \multicolumn{2}{c}{Thứ tự đọc} & \multicolumn{2}{c}{Nạp trước} \\ \cmidrule(lr){3-4}\cmidrule(lr){5-6} $B$ & $K$ & xen kẽ & liền khối & có & không}{Đối chứng ($N = 10^6$, $D = 128$, ms): trung vị, trong ngoặc là min\label{tab:v3-ablation}}
+}
+
+{\footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{0.88}
+\resulttable{v3_v2}{@{}rrrrrrr@{}}{& & & \multicolumn{3}{c}{Thời gian (ms)} & \\ \cmidrule(lr){4-6} $N$ & $B$ & $K$ & v1 & v2 & v3 & v2/v3}{So sánh v1, v2, v3 trong phiên T09 E1--E6 ($D = 128$, \texttt{gauss}). v2 không hỗ trợ $K > 256$\label{tab:v3-v2}}
+}
+
+\paragraph{So với v2.} Trong phiên T09 (Bảng~\ref{tab:v3-v2}),\footnote{\texttt{results/raw/20261119T045734Z\_tu\_af193d4*};
+sinh bằng \texttt{scripts/t06\_tables.py --session}.} v3 nhanh hơn v2 2,36$\times$ tại E1 (11,4 vs 26,9~ms;
+workspace 0,78 vs 244,7~MiB), 2,4--3,7$\times$ ở mọi $B \in [1, 1024]$ ($K=10$), và 2,86$\times$ tại
+$N=10^7$. Tại $B=1024$, v2 chậm hơn cả v1 (448,8 vs 332,8~ms). Từ $K=10$ đến 256, v2 chậm đi 145$\times$
+tới 3,9~giây trong khi v3 chỉ chậm đi 2,4$\times$ (nhanh hơn v2 143$\times$ ở $K=256$ và chạy được
+$K=1024$ ở 125,8~ms). Rủi ro ``v3 không nhanh hơn v2'' không xảy ra nhờ loại bỏ được chi phí chọn.
+
+\subsection{Lưu cơ sở dữ liệu ở FP16}\label{sec:v4}
+\texttt{v4\_half} giữ nguyên kernel gộp của v3, chỉ đổi cách nạp $X$ từ global memory: mỗi phần tử
+chiếm 2 byte (lệnh nạp 16 byte lấy 8 phần tử), chuyển sang FP32 khi ghi vào shared memory. Bản mặc
+định chuyển $X$ sang FP16 một lần ở lần gọi đầu và giữ trong workspace; cờ \texttt{-DV4\_CONVERT\_EACH}
+chuyển lại ở mỗi lần gọi để đo riêng chi phí chuyển đổi.
+
+\paragraph{Độ chính xác.} Làm tròn sang FP16 gây sai số tối đa $2^{-11}$ mỗi phần tử. Với $q,x$ chuẩn
+hoá, bất đẳng thức Cauchy--Schwarz cho sai số score $|\sum_j q_j\,\delta x_j| \le 2^{-11} \approx
+4{,}9\cdot 10^{-4}$; cộng sai số thứ hạng ($2\cdot 2^{-11} \approx 9{,}8\cdot 10^{-4}$) và tích luỹ FP32
+($\approx 6\cdot 10^{-5}$ tại $D=1024$), ngưỡng kiểm chứng là $2\cdot 10^{-3}$.
+\texttt{scripts/stress\_cuda.sh} (72 cấu hình) đạt không lỗi; Recall@K bằng 1,000 ở mọi cấu hình đo trừ
+0,988 ($D=256$) và 0,994 (\texttt{clustered}, $K=100$, Bảng~\ref{tab:v4-sweep}).
+
+{\footnotesize\setlength{\tabcolsep}{4pt}
+\resulttable{v4_kernels}{@{}rrrrrrr@{}}{& Số lần & \multicolumn{2}{c}{Kernel gộp (ms)} & & \multicolumn{2}{c}{Đọc $X$ (GB/s)} \\ \cmidrule(lr){3-4}\cmidrule(lr){6-7} $B$ & đọc $X$ & v3 & v4 & v4/v3 & v3 & v4}{Thời gian kernel gộp đo bằng nsys (trung vị 6 lần, $N = 10^6$, $D = 128$, $K = 10$)\label{tab:v4-kernels}}
+}
+
+\paragraph{Thời gian và chi phí bộ nhớ.} Tại E1, kernel gộp của v4 mất 13,3~ms so với 13,4~ms của v3
+(Bảng~\ref{tab:v4-kernels}; 17,05~ms ở bản \texttt{-DV4\_CONVERT\_EACH}), tức \textbf{không nhanh hơn v3},
+phù hợp với mô hình: cường độ số học $I_2=32$ đã vượt điểm gãy nên bớt byte không giúp.\footnote{\texttt{results/raw/20261119T092002Z\_tu\_5e95ff6*};
+bảng sinh bằng \texttt{scripts/t07\_tables.py}.} Đo bằng CUDA event, ba lượt xen kẽ dao động mạnh (v4:
+17,2; 13,4; 17,2~ms so với v3: 13,5; 11,6; 14,6~ms), và bản chuyển lại ở mỗi lần gọi có lượt chỉ mất
+11,0~ms dù làm nhiều việc nhất. Log chỉ có 5 mẫu xung nhịp khi GPU tải từ 40~W (585--1380~MHz), quá ít để
+gắn từng số đo với một mức xung nhịp, nên bằng chứng chính là số đo nsys ở trên. Tại $B = 1$, kernel chuyển kiểu đọc/ghi 768~MB trong
+3,19~ms ($\approx 240$~GB/s), cho thấy DRAM đủ băng thông; v4 đọc nửa số byte của v3 (144~GB/s) nhưng
+chỉ nhanh hơn 5\% (76~GB/s), gợi ý nút thắt nằm ở độ trễ phát lệnh (chỉ 128/256 thread nạp $X$) hoặc
+chi phí trong SM (chưa có số đo Nsight Compute). Tại $B = 1024$, v4 nhanh hơn 9\% (109,1 so với 120,2~ms)
+và log ghi trung vị xung nhịp 1275~MHz khi v4 chạy so với 1155~MHz khi v3 chạy. Điều này phù hợp với việc
+bớt lưu lượng DRAM để dành công suất cho SM, nhưng mỗi lần chạy chỉ có 2--4 mẫu xung nhịp và 9\% vẫn nằm
+trong mức dao động nêu dưới đây, nên chưa đủ để kết luận.
+
+{\footnotesize\setlength{\tabcolsep}{3.5pt}\renewcommand{\arraystretch}{0.88}
+\resulttable{v4_sweep}{@{}rrrrlrrrr@{}}{$N$ & $D$ & $B$ & $K$ & Dữ liệu & v3 (ms) & v4 (ms) & v4/v3 & Recall v4}{v3 và v4 trong cùng phiên, đo bằng CUDA event (trung vị 10 lần; E1 là trung vị 4 lần chạy)\label{tab:v4-sweep}}
+}
+
+Kernel chuyển đổi FP16 mất 3,19~ms tại E1 ($\approx 1/4$ kernel gộp), nên FP16 chỉ có lợi khi chuyển một
+lần và truy vấn nhiều lần. Workspace v4 chứa bản FP16 của $X$ (244,9~MiB tại E1; chiếm 1,5$\times$ bộ
+nhớ v3 nếu giữ cả bản FP32 của harness, chỉ giảm nửa bộ nhớ khi lưu riêng FP16). Ở Bảng~\ref{tab:v4-sweep},
+v4 nhanh hơn 9--14\% tại tám cấu hình: những cấu hình nhiều dữ liệu hơn ($D=256, 768$, $N=10^7$,
+$B\ge 256$), nhưng cả $B=1$ và \texttt{clustered}, \texttt{ties} ở $K=100$. Ngoài E1, mỗi cấu hình chỉ đo
+một lần, trong khi bốn lần đo E1 lệch nhau tới 1,5--1,7$\times$ (v3: 9,77--14,63~ms; v4: 9,97--17,17~ms),
+nên các chênh lệch này chưa đủ để kết luận. Chỉ $D=32$, nơi v4 chậm hơn 1,92$\times$, vượt rõ mức dao
+động. Tóm lại, FP16 giữ được độ chính xác (recall $\ge 0{,}988$, sai số có chặn) nhưng không tăng tốc tại
+E1, vì ở đó kernel không bị giới hạn bởi băng thông DRAM.
+
+\subsection{Dữ liệu lớn hơn bộ nhớ GPU}\label{sec:v5}
+Các phiên bản trên giả định $X$ đã nằm sẵn trên GPU, nên với 16~GB của T4 chỉ chứa được khoảng 31 triệu
+vector ở $D=128$. \texttt{v5\_stream} bỏ giả định đó: $X$ ở lại bộ nhớ host, chia thành các chunk tối
+đa 256~MiB và lần lượt chép lên GPU. Vì vậy thời gian đo của v5 gồm mọi lần chép (mục~\ref{sec:results-e8}),
+còn các phiên bản khác chỉ tính kernel.
+
+\paragraph{Đường ống.} Mỗi GPU có ba stream không chặn. Trên một stream, mỗi chunk đi qua ba bước: chép
+H2D; tìm kiếm bằng chính \texttt{v3\_fused} trên chunk, nên ma trận điểm của chunk không ra global
+memory; và kernel \texttt{merge\_part} trộn $B\times K$ kết quả của chunk vào danh sách Top-K chạy của
+stream, cộng độ dời chỉ số toàn cục (hai bộ đệm luân phiên). Các stream độc lập nên lần chép của stream
+này chồng lên phần tìm kiếm của stream khác; stream thứ ba để dự phòng khi thời gian chép và tính lệch
+nhau. Cuối cùng danh sách của các stream được chép về host và trộn theo tính kết hợp của Top-K. Mỗi
+chunk giữ ít nhất $K$ vector nên v3 luôn trả đủ $K$ kết quả thật, và đáp án trùng với một lần tìm trên
+toàn bộ $X$ theo thứ tự \texttt{vs\_better}. Bộ nhớ cần trên mỗi GPU gồm $Q$, ba chunk, workspace v3
+và danh sách của ba stream, bị chặn bởi ba chunk 256~MiB cộng phần nhỏ phụ thuộc $B$ và $K$ (dưới
+0,8~GiB tại $B = 64$), nên gần như không đổi theo $N$.
+
+\paragraph{Bộ nhớ host và hai GPU.} Chép không đồng bộ chỉ chồng lên tính toán khi bộ nhớ nguồn được khoá
+trang. v5 khoá mảng $X$ của harness một lần bằng \texttt{cudaHostRegister} (hệ thống thật sẽ cấp phát
+kho dữ liệu dạng pinned ngay khi nạp); nếu không khoá được, mỗi chunk đi qua bộ đệm pinned trung gian,
+tốn thêm một lần \texttt{memcpy} trên host. Khoá trang, cấp phát và tạo stream chỉ làm ở lần gọi đầu nên
+rơi vào các lượt khởi động của harness, và thời gian này được in riêng. \texttt{v5\_stream\_2gpu} chia
+các chunk thành hai đoạn liên tiếp cho GPU 0 và GPU 1, mỗi GPU có vùng nhớ và ba stream riêng, nên mỗi
+GPU đọc nửa $X$ qua đường PCIe của mình; host chỉ trộn sáu danh sách ở cuối. Vì v3 chọn carveout shared
+memory và occupancy cho GPU hiện hành, kế hoạch của v3 được lưu riêng theo thiết bị.
+
+\paragraph{Mô hình.} Mỗi byte của $X$ qua PCIe được dùng cho $B/2$ phép tính, nên đường truyền đóng vai
+trò trần băng thông của roofline. Với PCIe 3.0 x16 của T4 (lý thuyết 15,75~GB/s) và v3 đạt khoảng
+1,5~TFLOPS (mục~\ref{sec:v3}), v5 bị giới hạn bởi chép khi $B/2 \cdot 15{,}75 < 1500$, tức
+$B \lesssim 190$: ở $B = 64$ thời gian dự kiến tỉ lệ với số byte của $X$, còn ở $B = 1024$ phần chép
+nằm gọn dưới phần tính và v5 chỉ chậm hơn v3 một chút. Hai GPU giảm một nửa cả hai phần nếu hai đường
+PCIe độc lập.

@@ -1,0 +1,222 @@
+$ nvidia-smi; nvcc --version
+Thu Nov 26 07:52:08 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.178.04             Driver Version: 580.178.04     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  Tesla T4                       Off |   00000000:00:04.0 Off |                    0 |
+| N/A   45C    P8             10W /   70W |       0MiB /  15360MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+|   1  Tesla T4                       Off |   00000000:00:05.0 Off |                    0 |
+| N/A   49C    P8             10W /   70W |       0MiB /  15360MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+nvcc: NVIDIA (R) Cuda compiler driver
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:58:59_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+[exit 0]
+$ make -s test
+check-libs: OK
+all CPU tests passed
+cpu_seq        status=OK verify=PASS recall=1.0000 median=7.305 ms min=7.305 ms qps=547.5 gflops=2.1 gbps=1.1 ws=0.0 MB
+cpu_opt        status=OK verify=PASS recall=1.0000 median=1.091 ms min=1.091 ms qps=3667.7 gflops=14.1 gbps=7.0 ws=0.0 MB
+[exit 0]
+$ make -s cuda
+[exit 0]
+$ scripts/smoke_cuda.sh
+v0_naive       global-memory scores + one thread per query selection
+v1_tiled       shared-memory tiled scores + v0 selection
+v2_blocktopk   tiled scores + hierarchical block top-k (T05)
+v3_fused       fused score and top-k, no score matrix (T06)
+v4_half        FP16 database, FP32 accumulation, fused top-k (T07)
+v5_stream      chunked pipeline from host memory, streams, one GPU (T08)
+v5_stream_2gpu v5_stream with the chunks split over two GPUs (T08)
+--- --n 1 --d 1 --b 1 --k 1
+v5_stream: setup 1 ms (1 GPU, 1 chunks of ~0 MB, page-locked)
+v0_naive       status=OK verify=PASS recall=1.0000 median=0.013 ms min=0.013 ms qps=79923.3 gflops=0.0 gbps=0.0 ws=0.0 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=0.017 ms min=0.017 ms qps=59410.6 gflops=0.0 gbps=0.0 ws=0.0 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=0.029 ms min=0.029 ms qps=34838.3 gflops=0.0 gbps=0.0 ws=0.0 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=0.033 ms min=0.033 ms qps=30339.8 gflops=0.0 gbps=0.0 ws=0.0 MB
+v4_half        status=OK verify=PASS recall=1.0000 median=0.013 ms min=0.013 ms qps=74940.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream      status=OK verify=PASS recall=1.0000 median=0.044 ms min=0.044 ms qps=22661.3 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream_2gpu status=OK verify=PASS recall=1.0000 median=0.039 ms min=0.039 ms qps=25720.2 gflops=0.0 gbps=0.0 ws=0.0 MB
+--- --n 37 --d 3 --b 5 --k 37
+v5_stream: setup 1 ms (1 GPU, 1 chunks of ~0 MB, page-locked)
+v0_naive       status=OK verify=PASS recall=1.0000 median=0.086 ms min=0.086 ms qps=58258.8 gflops=0.0 gbps=0.0 ws=0.0 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=0.086 ms min=0.086 ms qps=58128.7 gflops=0.0 gbps=0.0 ws=0.0 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=0.512 ms min=0.512 ms qps=9773.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=0.023 ms min=0.023 ms qps=214924.3 gflops=0.0 gbps=0.1 ws=0.0 MB
+v4_half        status=OK verify=PASS recall=1.0000 median=0.024 ms min=0.024 ms qps=205322.0 gflops=0.0 gbps=0.1 ws=0.0 MB
+v5_stream      status=OK verify=PASS recall=1.0000 median=0.075 ms min=0.075 ms qps=66263.8 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream_2gpu status=OK verify=PASS recall=1.0000 median=0.065 ms min=0.065 ms qps=77008.4 gflops=0.0 gbps=0.0 ws=0.0 MB
+--- --n 1000 --d 33 --b 7 --k 1
+v5_stream: setup 2 ms (1 GPU, 1 chunks of ~0 MB, page-locked)
+v5_stream: setup 180 ms (2 GPU, 2 chunks of ~0 MB, page-locked)
+v0_naive       status=OK verify=PASS recall=1.0000 median=0.180 ms min=0.180 ms qps=38951.2 gflops=2.6 gbps=0.7 ws=0.0 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=0.180 ms min=0.180 ms qps=38861.3 gflops=2.6 gbps=0.7 ws=0.0 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=0.028 ms min=0.028 ms qps=251436.8 gflops=16.6 gbps=4.8 ws=0.0 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=0.031 ms min=0.031 ms qps=227864.6 gflops=15.0 gbps=4.3 ws=0.0 MB
+v4_half        status=OK verify=PASS recall=1.0000 median=0.031 ms min=0.031 ms qps=227864.6 gflops=15.0 gbps=4.3 ws=0.1 MB
+v5_stream      status=OK verify=PASS recall=1.0000 median=0.096 ms min=0.096 ms qps=73111.6 gflops=4.8 gbps=1.4 ws=0.4 MB
+v5_stream_2gpu status=OK verify=PASS recall=1.0000 median=0.123 ms min=0.123 ms qps=56936.5 gflops=3.8 gbps=1.1 ws=0.2 MB
+--- --n 4099 --d 127 --b 33 --k 100
+v5_stream: setup 2 ms (1 GPU, 1 chunks of ~2 MB, page-locked)
+v5_stream: setup 167 ms (2 GPU, 2 chunks of ~1 MB, page-locked)
+v0_naive       status=OK verify=PASS recall=1.0000 median=26.585 ms min=26.585 ms qps=1241.3 gflops=1.3 gbps=0.1 ws=0.5 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=26.251 ms min=26.251 ms qps=1257.1 gflops=1.3 gbps=0.1 ws=0.5 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=3.268 ms min=3.268 ms qps=10097.4 gflops=10.5 gbps=0.7 ws=0.5 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=0.675 ms min=0.675 ms qps=48883.7 gflops=50.9 gbps=3.1 ws=0.3 MB
+v4_half        status=OK verify=PASS recall=0.9997 median=0.679 ms min=0.679 ms qps=48584.3 gflops=50.6 gbps=3.1 ws=1.2 MB
+v5_stream      status=OK verify=PASS recall=1.0000 median=0.938 ms min=0.938 ms qps=35181.8 gflops=36.6 gbps=2.3 ws=7.0 MB
+v5_stream_2gpu status=OK verify=PASS recall=1.0000 median=1.161 ms min=1.161 ms qps=28418.5 gflops=29.6 gbps=1.8 ws=3.6 MB
+--- --n 100003 --d 128 --b 16 --k 10 --dist clustered
+v5_stream: setup 5 ms (1 GPU, 1 chunks of ~51 MB, page-locked)
+v5_stream: setup 169 ms (2 GPU, 2 chunks of ~26 MB, page-locked)
+v0_naive       status=OK verify=PASS recall=1.0000 median=43.659 ms min=43.659 ms qps=366.5 gflops=9.4 gbps=1.2 ws=6.1 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=36.790 ms min=36.790 ms qps=434.9 gflops=11.1 gbps=1.4 ws=6.1 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.059 ms min=1.059 ms qps=15110.8 gflops=386.8 gbps=48.4 ws=6.1 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=0.477 ms min=0.477 ms qps=33539.0 gflops=858.6 gbps=107.3 ws=0.2 MB
+v4_half        status=OK verify=PASS recall=0.9938 median=0.471 ms min=0.471 ms qps=33992.8 gflops=870.2 gbps=108.8 ws=24.6 MB
+v5_stream      status=OK verify=PASS recall=1.0000 median=5.276 ms min=5.276 ms qps=3032.8 gflops=77.6 gbps=9.7 ws=147.1 MB
+v5_stream_2gpu status=OK verify=PASS recall=1.0000 median=4.850 ms min=4.850 ms qps=3299.0 gflops=84.5 gbps=10.6 ws=73.8 MB
+--- --n 20011 --d 64 --b 17 --k 64 --dist ties
+v5_stream: setup 2 ms (1 GPU, 1 chunks of ~5 MB, page-locked)
+v5_stream: setup 168 ms (2 GPU, 2 chunks of ~3 MB, page-locked)
+v0_naive       status=OK verify=PASS recall=0.9991 median=17.462 ms min=17.462 ms qps=973.6 gflops=2.5 gbps=0.3 ws=1.3 MB
+v1_tiled       status=OK verify=PASS recall=0.9991 median=14.527 ms min=14.527 ms qps=1170.2 gflops=3.0 gbps=0.4 ws=1.3 MB
+v2_blocktopk   status=OK verify=PASS recall=0.9991 median=2.491 ms min=2.491 ms qps=6825.7 gflops=17.5 gbps=2.1 ws=1.3 MB
+v3_fused       status=OK verify=PASS recall=0.9991 median=0.232 ms min=0.232 ms qps=73255.7 gflops=187.6 gbps=22.1 ws=0.7 MB
+v4_half        status=OK verify=PASS recall=0.9991 median=0.230 ms min=0.230 ms qps=73938.8 gflops=189.4 gbps=22.3 ws=3.1 MB
+v5_stream      status=OK verify=PASS recall=0.9991 median=0.793 ms min=0.793 ms qps=21449.0 gflops=54.9 gbps=6.5 ws=16.7 MB
+v5_stream_2gpu status=OK verify=PASS recall=0.9991 median=0.953 ms min=0.953 ms qps=17837.4 gflops=45.7 gbps=5.4 ws=8.4 MB
+--- --n 1009 --d 33 --b 5 --k 256 --dist ties
+v5_stream: setup 1 ms (1 GPU, 1 chunks of ~0 MB, page-locked)
+v5_stream: setup 171 ms (2 GPU, 2 chunks of ~0 MB, page-locked)
+v0_naive       status=OK verify=PASS recall=0.9953 median=10.081 ms min=10.081 ms qps=496.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v1_tiled       status=OK verify=PASS recall=0.9953 median=10.189 ms min=10.189 ms qps=490.7 gflops=0.0 gbps=0.0 ws=0.0 MB
+v2_blocktopk   status=OK verify=PASS recall=0.9953 median=1.979 ms min=1.979 ms qps=2525.9 gflops=0.2 gbps=0.1 ws=0.0 MB
+v3_fused       status=OK verify=PASS recall=0.9953 median=0.371 ms min=0.371 ms qps=13488.4 gflops=0.9 gbps=0.4 ws=0.0 MB
+v4_half        status=OK verify=PASS recall=0.9977 median=0.369 ms min=0.369 ms qps=13563.4 gflops=0.9 gbps=0.4 ws=0.1 MB
+v5_stream      status=OK verify=PASS recall=0.9953 median=0.449 ms min=0.449 ms qps=11129.7 gflops=0.7 gbps=0.3 ws=0.5 MB
+v5_stream_2gpu status=OK verify=PASS recall=0.9953 median=0.556 ms min=0.556 ms qps=8990.2 gflops=0.6 gbps=0.3 ws=0.3 MB
+--- --n 8193 --d 33 --b 3 --k 2
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=0.094 ms min=0.094 ms qps=31855.2 gflops=17.2 gbps=11.5 ws=0.1 MB
+--- --n 8193 --d 33 --b 3 --k 3
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=0.111 ms min=0.111 ms qps=27134.6 gflops=14.7 gbps=9.8 ws=0.1 MB
+--- --n 8193 --d 33 --b 3 --k 5
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=0.166 ms min=0.166 ms qps=18025.4 gflops=9.7 gbps=6.5 ws=0.1 MB
+--- --n 8193 --d 33 --b 3 --k 17
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.611 ms min=1.611 ms qps=1862.4 gflops=1.0 gbps=0.7 ws=0.1 MB
+--- --n 8191 --d 33 --b 3 --k 128 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=12.081 ms min=12.081 ms qps=248.3 gflops=0.1 gbps=0.1 ws=0.1 MB
+--- --n 8192 --d 33 --b 3 --k 129 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=20.595 ms min=20.595 ms qps=145.7 gflops=0.1 gbps=0.1 ws=0.1 MB
+--- --n 8193 --d 33 --b 3 --k 256 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=65.616 ms min=65.616 ms qps=45.7 gflops=0.0 gbps=0.0 ws=0.1 MB
+--- --n 200000 --d 33 --b 3 --k 256
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=99.950 ms min=99.950 ms qps=30.0 gflops=0.4 gbps=0.3 ws=2.4 MB
+--- --n 20011 --d 64 --b 17 --k 64 --dist ties
+v5_stream: setup 2 ms (1 GPU, 21 chunks of ~0 MB, page-locked)
+v5_stream      status=OK verify=PASS recall=0.9991 median=1.524 ms min=1.524 ms qps=11155.3 gflops=28.6 gbps=3.4 ws=0.9 MB
+--- --n 4099 --d 127 --b 33 --k 100
+v5_stream: setup 2 ms (1 GPU, 14 chunks of ~0 MB, page-locked)
+v5_stream      status=OK verify=PASS recall=1.0000 median=1.898 ms min=1.898 ms qps=17391.3 gflops=18.1 gbps=1.1 ws=0.7 MB
+--- --n 1009 --d 33 --b 5 --k 256 --dist ties
+v5_stream: setup 1 ms (1 GPU, 3 chunks of ~0 MB, page-locked)
+v5_stream      status=OK verify=PASS recall=0.9953 median=0.283 ms min=0.283 ms qps=17691.3 gflops=1.2 gbps=0.5 ws=0.2 MB
+--- --n 100003 --d 128 --b 16 --k 10 --dist clustered
+v5_stream: setup 7 ms (1 GPU, 25 chunks of ~2 MB, page-locked)
+v5_stream      status=OK verify=PASS recall=1.0000 median=5.930 ms min=5.930 ms qps=2698.0 gflops=69.1 gbps=8.6 ws=6.1 MB
+--- --n 20011 --d 64 --b 17 --k 64 --dist ties
+v5_stream: setup 178 ms (2 GPU, 21 chunks of ~0 MB, page-locked)
+v5_stream_2gpu status=OK verify=PASS recall=0.9991 median=1.750 ms min=1.750 ms qps=9711.7 gflops=24.9 gbps=2.9 ws=0.9 MB
+--- --n 4099 --d 127 --b 33 --k 100
+v5_stream: setup 168 ms (2 GPU, 14 chunks of ~0 MB, page-locked)
+v5_stream_2gpu status=OK verify=PASS recall=1.0000 median=2.830 ms min=2.830 ms qps=11659.4 gflops=12.1 gbps=0.8 ws=0.7 MB
+--- --n 1009 --d 33 --b 5 --k 256 --dist ties
+v5_stream: setup 172 ms (2 GPU, 3 chunks of ~0 MB, page-locked)
+v5_stream_2gpu status=OK verify=PASS recall=0.9953 median=0.555 ms min=0.555 ms qps=9008.4 gflops=0.6 gbps=0.3 ws=0.2 MB
+--- --n 100003 --d 128 --b 16 --k 10 --dist clustered
+v5_stream: setup 183 ms (2 GPU, 25 chunks of ~2 MB, page-locked)
+v5_stream_2gpu status=OK verify=PASS recall=1.0000 median=5.270 ms min=5.270 ms qps=3036.2 gflops=77.7 gbps=9.7 ws=6.1 MB
+SMOKE: PASS
+[exit 0]
+$ scripts/e8_bench.sh /kaggle/working/results.csv
+CPU(s):                                  4
+Model name:                              Intel(R) Xeon(R) CPU @ 2.00GHz
+MemTotal:       32869292 kB
+MemAvailable:   30888144 kB
+index, name, memory.total [MiB], pcie.link.gen.max, pcie.link.width.max
+0, Tesla T4, 15360 MiB, 3, 16
+1, Tesla T4, 15360 MiB, 3, 16
+	[4mGPU0	GPU1	CPU Affinity	NUMA Affinity	GPU NUMA ID[0m
+GPU0	 X 	PHB	0-3	0		N/A
+GPU1	PHB	 X 	0-3	0		N/A
+
+Legend:
+
+  X    = Self
+  SYS  = Connection traversing PCIe as well as the SMP interconnect between NUMA nodes (e.g., QPI/UPI)
+  NODE = Connection traversing PCIe as well as the interconnect between PCIe Host Bridges within a NUMA node
+  PHB  = Connection traversing PCIe as well as a PCIe Host Bridge (typically the CPU)
+  PXB  = Connection traversing multiple PCIe bridges (without traversing the PCIe Host Bridge)
+  PIX  = Connection traversing at most a single PCIe bridge
+  NV#  = Connection traversing a bonded set of # NVLinks
+== 0. stress, chunks of 3000 rows
+STRESS v5_stream: 42 runs, 0 failures
+STRESS v5_stream_2gpu: 42 runs, 0 failures
+== 1. N = 10^7, resident against streamed
+@ 07:55:00 --n 10000000 --d 128 --b 64 --k 10 --warmup 2 --iters 10
+v5_stream: setup 283 ms (1 GPU, 20 chunks of ~256 MB, page-locked)
+v5_stream: setup 346 ms (2 GPU, 20 chunks of ~256 MB, page-locked)
+v3_fused       status=OK verify=PASS recall=1.0000 median=85.606 ms min=84.312 ms qps=747.6 gflops=1913.9 gbps=59.8 ws=0.8 MB
+v5_stream      status=OK verify=PASS recall=1.0000 median=473.904 ms min=473.233 ms qps=135.0 gflops=345.7 gbps=10.8 ws=734.8 MB
+v5_stream_2gpu status=OK verify=PASS recall=1.0000 median=478.772 ms min=477.811 ms qps=133.7 gflops=342.2 gbps=10.7 ws=734.8 MB
+@ 07:56:05 --n 10000000 --d 128 --b 1 --k 10 --warmup 2 --iters 10
+v5_stream: setup 283 ms (1 GPU, 20 chunks of ~256 MB, page-locked)
+v5_stream: setup 337 ms (2 GPU, 20 chunks of ~256 MB, page-locked)
+v3_fused       status=OK verify=PASS recall=1.0000 median=31.448 ms min=30.718 ms qps=31.8 gflops=81.4 gbps=162.8 ws=0.0 MB
+v5_stream      status=OK verify=PASS recall=1.0000 median=469.691 ms min=468.162 ms qps=2.1 gflops=5.5 gbps=10.9 ws=732.5 MB
+v5_stream_2gpu status=OK verify=PASS recall=1.0000 median=474.071 ms min=473.188 ms qps=2.1 gflops=5.4 gbps=10.8 ws=732.5 MB
+@ 07:56:57 --n 10000000 --d 128 --b 1024 --k 10 --warmup 2 --iters 10
+v5_stream: setup 287 ms (1 GPU, 20 chunks of ~256 MB, page-locked)
+v5_stream: setup 342 ms (2 GPU, 20 chunks of ~256 MB, page-locked)
+v3_fused       status=OK verify=PASS recall=1.0000 median=1279.530 ms min=1263.126 ms qps=800.3 gflops=2048.8 gbps=4.0 ws=0.8 MB
+v5_stream      status=OK verify=PASS recall=1.0000 median=1432.848 ms min=1414.956 ms qps=714.7 gflops=1829.5 gbps=3.6 ws=736.0 MB
+v5_stream_2gpu status=OK verify=PASS recall=1.0000 median=762.232 ms min=755.661 ms qps=1343.4 gflops=3439.2 gbps=6.7 ws=736.0 MB
+== 2. database larger than one GPU
+N = 36000000, X = 18432000000 bytes, VRAM of GPU 0 = 16106127360 bytes
+@ 07:58:31 --n 36000000 --d 128 --b 64 --k 10 --warmup 1 --iters 5
+v5_stream: setup 1035 ms (1 GPU, 69 chunks of ~267 MB, page-locked)
+v5_stream: setup 696 ms (2 GPU, 69 chunks of ~267 MB, page-locked)
+v3_fused       status=OOM verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.8 MB
+v5_stream      status=OK verify=PASS recall=1.0000 median=1717.673 ms min=1716.670 ms qps=37.3 gflops=343.4 gbps=10.7 ws=766.7 MB
+v5_stream_2gpu status=OK verify=PASS recall=1.0000 median=1800.338 ms min=1799.691 ms qps=35.5 gflops=327.6 gbps=10.2 ws=766.7 MB
+@ 08:01:54 --n 36000000 --d 128 --b 1 --k 10 --warmup 1 --iters 5
+v5_stream: setup 1046 ms (1 GPU, 69 chunks of ~267 MB, page-locked)
+v5_stream: setup 666 ms (2 GPU, 69 chunks of ~267 MB, page-locked)
+v3_fused       status=OOM verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream      status=OK verify=PASS recall=1.0000 median=1708.231 ms min=1706.971 ms qps=0.6 gflops=5.4 gbps=10.8 ws=764.3 MB
+v5_stream_2gpu status=OK verify=PASS recall=1.0000 median=1783.470 ms min=1782.204 ms qps=0.6 gflops=5.2 gbps=10.3 ws=764.3 MB
+@ 08:04:34 --n 36000000 --d 128 --b 1024 --k 10 --warmup 1 --iters 5
+v5_stream: setup 1039 ms (1 GPU, 69 chunks of ~267 MB, page-locked)
+v5_stream: setup 646 ms (2 GPU, 69 chunks of ~267 MB, page-locked)
+v3_fused       status=OOM verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.8 MB
+v5_stream      status=OK verify=PASS recall=1.0000 median=4898.970 ms min=4785.169 ms qps=209.0 gflops=1926.4 gbps=3.8 ws=767.8 MB
+v5_stream_2gpu status=OK verify=PASS recall=1.0000 median=2495.568 ms min=2485.833 ms qps=410.3 gflops=3781.6 gbps=7.4 ws=767.8 MB
+E8 BENCH: exit 0
+[exit 0]

@@ -1,0 +1,269 @@
+$ nvidia-smi; nvcc --version
+Thu Nov 19 04:39:16 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.178.04             Driver Version: 580.178.04     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  Tesla T4                       Off |   00000000:00:04.0 Off |                    0 |
+| N/A   40C    P8              9W /   70W |       0MiB /  15360MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+|   1  Tesla T4                       Off |   00000000:00:05.0 Off |                    0 |
+| N/A   40C    P8              9W /   70W |       0MiB /  15360MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+nvcc: NVIDIA (R) Cuda compiler driver
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:58:59_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+[exit 0]
+$ make -s cpu
+[exit 0]
+$ make -s cuda
+[exit 0]
+$ scripts/smoke_cuda.sh
+v0_naive       global-memory scores + one thread per query selection
+v1_tiled       shared-memory tiled scores + v0 selection
+v2_blocktopk   tiled scores + hierarchical block top-k (T05)
+v3_fused       fused score and top-k, no score matrix (T06)
+v4_half        half-precision storage, float accumulation (T07)
+v5_stream      chunked pipeline with streams, up to two GPUs (T08)
+--- --n 1 --d 1 --b 1 --k 1
+v0_naive       status=OK verify=PASS recall=1.0000 median=0.013 ms min=0.013 ms qps=77160.5 gflops=0.0 gbps=0.0 ws=0.0 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=0.025 ms min=0.025 ms qps=40690.1 gflops=0.0 gbps=0.0 ws=0.0 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=0.031 ms min=0.031 ms qps=32552.1 gflops=0.0 gbps=0.0 ws=0.0 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=0.014 ms min=0.014 ms qps=70541.8 gflops=0.0 gbps=0.0 ws=0.0 MB
+v4_half        status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+--- --n 37 --d 3 --b 5 --k 37
+v0_naive       status=OK verify=PASS recall=1.0000 median=0.100 ms min=0.100 ms qps=50032.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=0.101 ms min=0.101 ms qps=49666.2 gflops=0.0 gbps=0.0 ws=0.0 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=0.608 ms min=0.608 ms qps=8228.9 gflops=0.0 gbps=0.0 ws=0.0 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=0.027 ms min=0.027 ms qps=186678.6 gflops=0.0 gbps=0.1 ws=0.0 MB
+v4_half        status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+--- --n 1000 --d 33 --b 7 --k 1
+v0_naive       status=OK verify=PASS recall=1.0000 median=0.198 ms min=0.198 ms qps=35270.9 gflops=2.3 gbps=0.7 ws=0.0 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=0.200 ms min=0.200 ms qps=35028.0 gflops=2.3 gbps=0.7 ws=0.0 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=0.031 ms min=0.031 ms qps=225283.2 gflops=14.9 gbps=4.3 ws=0.0 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=0.033 ms min=0.033 ms qps=210741.8 gflops=13.9 gbps=4.0 ws=0.0 MB
+v4_half        status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+--- --n 4099 --d 127 --b 33 --k 100
+v0_naive       status=OK verify=PASS recall=1.0000 median=29.939 ms min=29.939 ms qps=1102.3 gflops=1.1 gbps=0.1 ws=0.5 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=29.563 ms min=29.563 ms qps=1116.3 gflops=1.2 gbps=0.1 ws=0.5 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=3.668 ms min=3.668 ms qps=8995.8 gflops=9.4 gbps=0.6 ws=0.5 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=0.759 ms min=0.759 ms qps=43476.0 gflops=45.3 gbps=2.8 ws=0.3 MB
+v4_half        status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+--- --n 100003 --d 128 --b 16 --k 10 --dist clustered
+v0_naive       status=OK verify=PASS recall=1.0000 median=44.033 ms min=44.033 ms qps=363.4 gflops=9.3 gbps=1.2 ws=6.1 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=36.955 ms min=36.955 ms qps=433.0 gflops=11.1 gbps=1.4 ws=6.1 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.058 ms min=1.058 ms qps=15130.0 gflops=387.3 gbps=48.4 ws=6.1 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=0.477 ms min=0.477 ms qps=33512.1 gflops=857.9 gbps=107.3 ws=0.2 MB
+v4_half        status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+--- --n 20011 --d 64 --b 17 --k 64 --dist ties
+v0_naive       status=OK verify=PASS recall=0.9991 median=17.566 ms min=17.566 ms qps=967.8 gflops=2.5 gbps=0.3 ws=1.3 MB
+v1_tiled       status=OK verify=PASS recall=0.9991 median=14.570 ms min=14.570 ms qps=1166.8 gflops=3.0 gbps=0.4 ws=1.3 MB
+v2_blocktopk   status=OK verify=PASS recall=0.9991 median=2.480 ms min=2.480 ms qps=6854.5 gflops=17.6 gbps=2.1 ws=1.3 MB
+v3_fused       status=OK verify=PASS recall=0.9991 median=0.232 ms min=0.232 ms qps=73235.5 gflops=187.6 gbps=22.1 ws=0.7 MB
+v4_half        status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+--- --n 1009 --d 33 --b 5 --k 256 --dist ties
+v0_naive       status=OK verify=PASS recall=0.9953 median=10.168 ms min=10.168 ms qps=491.7 gflops=0.0 gbps=0.0 ws=0.0 MB
+v1_tiled       status=OK verify=PASS recall=0.9953 median=10.177 ms min=10.177 ms qps=491.3 gflops=0.0 gbps=0.0 ws=0.0 MB
+v2_blocktopk   status=OK verify=PASS recall=0.9953 median=1.970 ms min=1.970 ms qps=2537.8 gflops=0.2 gbps=0.1 ws=0.0 MB
+v3_fused       status=OK verify=PASS recall=0.9953 median=0.370 ms min=0.370 ms qps=13497.8 gflops=0.9 gbps=0.4 ws=0.0 MB
+v4_half        status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+--- --n 8193 --d 33 --b 3 --k 2
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=0.055 ms min=0.055 ms qps=54159.4 gflops=29.3 gbps=19.5 ws=0.1 MB
+--- --n 8193 --d 33 --b 3 --k 3
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=0.088 ms min=0.088 ms qps=34066.1 gflops=18.4 gbps=12.3 ws=0.1 MB
+--- --n 8193 --d 33 --b 3 --k 5
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=0.143 ms min=0.143 ms qps=21024.9 gflops=11.4 gbps=7.6 ws=0.1 MB
+--- --n 8193 --d 33 --b 3 --k 17
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.572 ms min=1.572 ms qps=1907.9 gflops=1.0 gbps=0.7 ws=0.1 MB
+--- --n 8191 --d 33 --b 3 --k 128 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=12.630 ms min=12.630 ms qps=237.5 gflops=0.1 gbps=0.1 ws=0.1 MB
+--- --n 8192 --d 33 --b 3 --k 129 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=19.465 ms min=19.465 ms qps=154.1 gflops=0.1 gbps=0.1 ws=0.1 MB
+--- --n 8193 --d 33 --b 3 --k 256 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=62.584 ms min=62.584 ms qps=47.9 gflops=0.0 gbps=0.0 ws=0.1 MB
+--- --n 200000 --d 33 --b 3 --k 256
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=104.080 ms min=104.080 ms qps=28.8 gflops=0.4 gbps=0.3 ws=2.4 MB
+SMOKE: PASS
+[exit 0]
+$ scripts/bench_matrix.sh /kaggle/working/results.csv
+cpu_seq        status=OK verify=PASS recall=1.0000 median=8374.155 ms min=8276.174 ms qps=7.6 gflops=2.0 gbps=0.1 ws=0.0 MB
+cpu_opt        status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v0_naive       status=OK verify=PASS recall=1.0000 median=470.578 ms min=468.251 ms qps=136.0 gflops=34.8 gbps=1.1 ws=244.1 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=142.364 ms min=142.346 ms qps=449.6 gflops=115.1 gbps=3.6 ws=244.1 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=23.466 ms min=22.825 ms qps=2727.4 gflops=698.2 gbps=21.8 ws=244.7 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=10.133 ms min=6.508 ms qps=6315.9 gflops=1616.9 gbps=50.5 ws=0.8 MB
+v4_half        status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v0_naive       status=OK verify=PASS recall=1.0000 median=48.709 ms min=47.996 ms qps=1313.9 gflops=33.6 gbps=1.1 ws=24.4 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=17.727 ms min=17.602 ms qps=3610.2 gflops=92.4 gbps=2.9 ws=24.4 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=2.217 ms min=2.208 ms qps=28872.5 gflops=739.1 gbps=23.1 ws=24.5 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=0.950 ms min=0.950 ms qps=67349.1 gflops=1724.1 gbps=53.9 ws=0.8 MB
+v4_half        status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v0_naive       status=OK verify=PASS recall=1.0000 median=145.148 ms min=137.365 ms qps=440.9 gflops=33.9 gbps=1.1 ws=73.2 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=45.246 ms min=45.227 ms qps=1414.5 gflops=108.6 gbps=3.4 ws=73.2 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=7.146 ms min=6.228 ms qps=8956.6 gflops=687.9 gbps=21.5 ws=73.4 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=2.329 ms min=2.327 ms qps=27480.1 gflops=2110.5 gbps=66.0 ws=0.8 MB
+v4_half        status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v0_naive       status=OK verify=PASS recall=1.0000 median=476.175 ms min=475.046 ms qps=134.4 gflops=34.4 gbps=1.1 ws=244.1 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=143.238 ms min=143.219 ms qps=446.8 gflops=114.4 gbps=3.6 ws=244.1 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=24.063 ms min=23.028 ms qps=2659.7 gflops=680.9 gbps=21.3 ws=244.7 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=10.275 ms min=6.508 ms qps=6228.8 gflops=1594.6 gbps=49.8 ws=0.8 MB
+v4_half        status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v0_naive       status=OK verify=PASS recall=1.0000 median=1438.061 ms min=1433.140 ms qps=44.5 gflops=34.2 gbps=1.1 ws=732.4 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=441.385 ms min=433.894 ms qps=145.0 gflops=111.4 gbps=3.5 ws=732.4 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=75.779 ms min=74.100 ms qps=844.6 gflops=648.6 gbps=20.3 ws=734.2 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=27.618 ms min=26.468 ms qps=2317.3 gflops=1779.7 gbps=55.6 ws=0.8 MB
+v4_half        status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v0_naive       status=OK verify=PASS recall=1.0000 median=4980.625 ms min=4849.456 ms qps=12.8 gflops=32.9 gbps=1.0 ws=2441.4 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=1467.693 ms min=1466.622 ms qps=43.6 gflops=111.6 gbps=3.5 ws=2441.4 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=278.971 ms min=276.029 ms qps=229.4 gflops=587.3 gbps=18.4 ws=2447.4 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=97.472 ms min=96.934 ms qps=656.6 gflops=1680.9 gbps=52.5 ws=0.8 MB
+v4_half        status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v0_naive       status=OK verify=PASS recall=1.0000 median=119.083 ms min=118.962 ms qps=8.4 gflops=2.1 gbps=4.3 ws=3.8 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=120.702 ms min=119.576 ms qps=8.3 gflops=2.1 gbps=4.2 ws=3.8 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=8.925 ms min=6.113 ms qps=112.0 gflops=28.7 gbps=57.4 ws=3.8 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=2.714 ms min=2.699 ms qps=368.5 gflops=94.3 gbps=188.7 ws=0.0 MB
+v4_half        status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v0_naive       status=OK verify=PASS recall=1.0000 median=140.908 ms min=139.287 ms qps=28.4 gflops=7.3 gbps=3.6 ws=15.3 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=120.968 ms min=120.963 ms qps=33.1 gflops=8.5 gbps=4.2 ws=15.3 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=9.997 ms min=7.313 ms qps=400.1 gflops=102.4 gbps=51.2 ws=15.3 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=2.736 ms min=2.710 ms qps=1462.1 gflops=374.3 gbps=187.1 ws=0.0 MB
+v4_half        status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v0_naive       status=OK verify=PASS recall=1.0000 median=225.407 ms min=224.537 ms qps=71.0 gflops=18.2 gbps=2.3 ws=61.0 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=127.202 ms min=127.188 ms qps=125.8 gflops=32.2 gbps=4.0 ws=61.0 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=13.257 ms min=10.926 ms qps=1206.9 gflops=309.0 gbps=38.6 ws=61.2 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=5.316 ms min=3.793 ms qps=3009.6 gflops=770.5 gbps=96.3 ws=0.2 MB
+v4_half        status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v0_naive       status=OK verify=PASS recall=1.0000 median=540.233 ms min=537.706 ms qps=118.5 gflops=30.3 gbps=0.9 ws=244.1 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=143.539 ms min=143.319 ms qps=445.9 gflops=114.1 gbps=3.6 ws=244.1 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=27.483 ms min=26.184 ms qps=2328.7 gflops=596.2 gbps=18.6 ws=244.7 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=11.380 ms min=8.543 ms qps=5623.9 gflops=1439.7 gbps=45.0 ws=0.8 MB
+v4_half        status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v0_naive       status=OK verify=PASS recall=1.0000 median=1773.879 ms min=1761.888 ms qps=144.3 gflops=36.9 gbps=0.3 ws=976.6 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=182.581 ms min=182.182 ms qps=1402.1 gflops=358.9 gbps=2.8 ws=976.6 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=113.742 ms min=113.078 ms qps=2250.7 gflops=576.2 gbps=4.5 ws=979.0 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=40.221 ms min=39.487 ms qps=6364.9 gflops=1629.4 gbps=12.7 ws=0.8 MB
+v4_half        status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v0_naive       status=OK verify=PASS recall=1.0000 median=6451.835 ms min=6425.160 ms qps=158.7 gflops=40.6 gbps=0.1 ws=3906.2 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=332.778 ms min=329.905 ms qps=3077.1 gflops=787.7 gbps=1.5 ws=3906.2 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=448.794 ms min=447.785 ms qps=2281.7 gflops=584.1 gbps=1.1 ws=3915.9 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=141.324 ms min=140.175 ms qps=7245.7 gflops=1854.9 gbps=3.6 ws=0.8 MB
+v4_half        status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v0_naive       status=OK verify=PASS recall=1.0000 median=530.542 ms min=529.873 ms qps=120.6 gflops=30.9 gbps=1.0 ws=244.1 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=141.172 ms min=139.463 ms qps=453.3 gflops=116.1 gbps=3.6 ws=244.1 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=12.346 ms min=7.868 ms qps=5183.8 gflops=1327.1 gbps=41.5 ws=244.2 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=10.440 ms min=6.306 ms qps=6130.3 gflops=1569.4 gbps=49.0 ws=0.1 MB
+v4_half        status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v0_naive       status=OK verify=PASS recall=1.0000 median=535.049 ms min=531.197 ms qps=119.6 gflops=30.6 gbps=1.0 ws=244.1 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=143.931 ms min=143.456 ms qps=444.7 gflops=113.8 gbps=3.6 ws=244.1 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=26.866 ms min=25.931 ms qps=2382.2 gflops=609.8 gbps=19.1 ws=244.7 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=11.529 ms min=6.493 ms qps=5551.2 gflops=1421.1 gbps=44.4 ws=0.8 MB
+v4_half        status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v0_naive       status=OK verify=PASS recall=1.0000 median=580.207 ms min=575.767 ms qps=110.3 gflops=28.2 gbps=0.9 ws=244.1 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=181.460 ms min=180.695 ms qps=352.7 gflops=90.3 gbps=2.8 ws=244.1 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=121.412 ms min=119.921 ms qps=527.1 gflops=134.9 gbps=4.2 ws=246.1 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=12.814 ms min=8.733 ms qps=4994.7 gflops=1278.6 gbps=40.0 ws=1.2 MB
+v4_half        status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v0_naive       status=OK verify=PASS recall=1.0000 median=652.828 ms min=649.693 ms qps=98.0 gflops=25.1 gbps=0.8 ws=244.1 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=243.853 ms min=243.606 ms qps=262.5 gflops=67.2 gbps=2.1 ws=244.1 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=523.590 ms min=519.764 ms qps=122.2 gflops=31.3 gbps=1.0 ws=250.1 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=20.017 ms min=19.851 ms qps=3197.3 gflops=818.5 gbps=25.6 ws=2.0 MB
+v4_half        status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v0_naive       status=OK verify=PASS recall=1.0000 median=1082.749 ms min=1079.971 ms qps=59.1 gflops=15.1 gbps=0.5 ws=244.1 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=688.214 ms min=687.809 ms qps=93.0 gflops=23.8 gbps=0.7 ws=244.1 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=3905.543 ms min=3890.799 ms qps=16.4 gflops=4.2 gbps=0.1 ws=259.5 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=27.294 ms min=26.934 ms qps=2344.9 gflops=600.3 gbps=18.8 ws=1.2 MB
+v4_half        status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v0_naive       status=OK verify=PASS recall=1.0000 median=7440.757 ms min=7427.619 ms qps=8.6 gflops=2.2 gbps=0.1 ws=244.1 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=7044.075 ms min=7043.845 ms qps=9.1 gflops=2.3 gbps=0.1 ws=244.1 MB
+v2_blocktopk   status=UNSUPPORTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=125.783 ms min=125.199 ms qps=508.8 gflops=130.3 gbps=4.1 ws=1.5 MB
+v4_half        status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v0_naive       status=OK verify=PASS recall=1.0000 median=220.156 ms min=219.812 ms qps=290.7 gflops=18.6 gbps=0.6 ws=244.1 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=140.795 ms min=140.772 ms qps=454.6 gflops=29.1 gbps=0.9 ws=244.1 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=19.758 ms min=19.679 ms qps=3239.2 gflops=207.3 gbps=6.5 ws=244.7 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=2.981 ms min=2.636 ms qps=21469.0 gflops=1374.0 gbps=42.9 ws=0.8 MB
+v4_half        status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v0_naive       status=OK verify=PASS recall=1.0000 median=321.520 ms min=319.756 ms qps=199.1 gflops=25.5 gbps=0.8 ws=244.1 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=140.930 ms min=140.918 ms qps=454.1 gflops=58.1 gbps=1.8 ws=244.1 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=22.182 ms min=21.055 ms qps=2885.2 gflops=369.3 gbps=11.5 ws=244.7 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=4.899 ms min=4.098 ms qps=13064.1 gflops=1672.2 gbps=52.3 ws=0.8 MB
+v4_half        status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v0_naive       status=OK verify=PASS recall=1.0000 median=540.227 ms min=537.712 ms qps=118.5 gflops=30.3 gbps=0.9 ws=244.1 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=144.045 ms min=143.172 ms qps=444.3 gflops=113.7 gbps=3.6 ws=244.1 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=26.991 ms min=26.493 ms qps=2371.2 gflops=607.0 gbps=19.0 ws=244.7 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=11.603 ms min=6.542 ms qps=5515.9 gflops=1412.1 gbps=44.1 ws=0.8 MB
+v4_half        status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v0_naive       status=OK verify=PASS recall=1.0000 median=1029.177 ms min=1014.828 ms qps=62.2 gflops=31.8 gbps=1.0 ws=244.1 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=158.098 ms min=152.292 ms qps=404.8 gflops=207.3 gbps=6.5 ws=244.1 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=40.144 ms min=38.126 ms qps=1594.3 gflops=816.3 gbps=25.5 ws=244.7 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=22.029 ms min=21.506 ms qps=2905.2 gflops=1487.5 gbps=46.5 ws=0.8 MB
+v4_half        status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v0_naive       status=OK verify=PASS recall=1.0000 median=3162.763 ms min=3083.940 ms qps=20.2 gflops=31.1 gbps=1.0 ws=244.1 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=207.303 ms min=203.086 ms qps=308.7 gflops=474.2 gbps=14.8 ws=244.1 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=86.893 ms min=86.103 ms qps=736.5 gflops=1131.3 gbps=35.4 ws=244.7 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=66.509 ms min=65.695 ms qps=962.3 gflops=1478.1 gbps=46.2 ws=0.8 MB
+v4_half        status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v0_naive       status=OK verify=PASS recall=1.0000 median=642.211 ms min=640.164 ms qps=99.7 gflops=25.5 gbps=0.8 ws=244.1 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=244.040 ms min=243.636 ms qps=262.3 gflops=67.1 gbps=2.1 ws=244.1 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=517.961 ms min=515.666 ms qps=123.6 gflops=31.6 gbps=1.0 ws=250.1 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=19.245 ms min=18.681 ms qps=3325.6 gflops=851.3 gbps=26.6 ws=2.0 MB
+v4_half        status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v0_naive       status=OK verify=PASS recall=1.0000 median=636.202 ms min=635.202 ms qps=100.6 gflops=25.8 gbps=0.8 ws=244.1 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=243.443 ms min=243.423 ms qps=262.9 gflops=67.3 gbps=2.1 ws=244.1 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=517.818 ms min=513.036 ms qps=123.6 gflops=31.6 gbps=1.0 ws=250.1 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=19.411 ms min=18.664 ms qps=3297.1 gflops=844.1 gbps=26.4 ws=2.0 MB
+v4_half        status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v0_naive       status=OK verify=PASS recall=1.0000 median=637.273 ms min=635.567 ms qps=100.4 gflops=25.7 gbps=0.8 ws=244.1 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=241.603 ms min=241.451 ms qps=264.9 gflops=67.8 gbps=2.1 ws=244.1 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=520.233 ms min=517.966 ms qps=123.0 gflops=31.5 gbps=1.0 ws=250.1 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=19.456 ms min=19.184 ms qps=3289.4 gflops=842.1 gbps=26.3 ws=2.0 MB
+v4_half        status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+[exit 0]

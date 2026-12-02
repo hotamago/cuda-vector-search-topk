@@ -1,0 +1,16 @@
+\needspace{0.4\textheight}
+\section*{Phân công và đóng góp}
+\addcontentsline{toc}{section}{Phân công và đóng góp}
+\noindent\begin{minipage}{\linewidth}\centering
+\captionof{table}{Phân công và đóng góp thực tế của các thành viên}\label{tab:contribution}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X@{}}\toprule
+Thành viên & Đóng góp thực tế \\\midrule
+Nguyễn Hoàng Sơn & Trưởng nhóm; thiết lập kiến trúc mã nguồn, hạ tầng kiểm thử tự động, baseline tuần tự CPU và phiên bản GPU sơ khai; thiết kế và cài đặt thuật toán gộp kernel tính điểm với chọn Top-K sử dụng bộ lọc ngưỡng trên thanh ghi, nạp trước \texttt{float4} và phân tích giới hạn công suất; cài đặt \texttt{v5\_stream} cho dữ liệu vượt bộ nhớ GPU (chép theo chunk qua nhiều stream, một và hai GPU) và thí nghiệm E8; hoàn thiện tài liệu dự án và tích hợp hệ thống. \\\addlinespace
+Nguyễn Anh Tuấn Tùng & Cài đặt phiên bản tính điểm bằng phân ô shared memory kết hợp register blocking vi ô $4 \times 4$; thực hiện khảo sát các bộ tham số tile trên GPU Tesla T4 và viết phần báo cáo kỹ thuật tương ứng. \\\addlinespace
+Trần Đức Chính & Cài đặt thuật toán Top-K phân cấp sử dụng mạng trộn bitonic reduction qua shared memory; xây dựng thư viện chọn Top-K dùng chung, thực hiện kiểm thử mở rộng và đo đạc phân rã thời gian chi tiết từng kernel trên GPU. \\\addlinespace
+Nguyễn Hoàng Thương & Cài đặt baseline CPU tối ưu \texttt{cpu\_opt} (vi nhân kiểu GEMM vector hoá theo truy vấn, phân khối theo bộ nhớ đệm, lọc ứng viên bằng ngưỡng) cùng kiểm thử các ca biên; xây dựng script tải và chuyển đổi tái lập được bộ dữ liệu thật GloVe-100 và SIFT-128 sang \texttt{.fvecs} cho thí nghiệm E7; đo E1 với đủ các phiên bản và E7 trên GPU Tesla T4. \\\addlinespace
+Tạ Ngọc Tú & Thực hiện toàn diện ma trận thực nghiệm chính thức E1--E6 trên GPU Tesla T4; xây dựng công cụ tự động hoá sinh 4 biểu đồ chuẩn; cài đặt phiên bản lưu trữ cơ sở dữ liệu FP16 (\texttt{v4\_half}), kiểm thử độ hồi tưởng Recall@K và viết báo cáo đánh giá. \\\addlinespace
+Đỗ Thành Long & Phân tích kết quả thực nghiệm E1--E7 (gồm \texttt{v4\_half}) và đối chiếu kiểm chứng mô hình Roofline; xây dựng phần báo cáo Thực nghiệm và kết quả, Kết luận và hướng phát triển, tổng hợp Bảng phân công đóng góp; rà soát hoàn thiện báo cáo, xây dựng slide và kịch bản thuyết trình 15 phút. \\\bottomrule
+\end{tabularx}
+\end{minipage}

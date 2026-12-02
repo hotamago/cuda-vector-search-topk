@@ -1,0 +1,12 @@
+\section{Đặt vấn đề}
+Các hệ thống tìm kiếm ngữ nghĩa và RAG biểu diễn văn bản thành vector embedding, sau đó tìm những
+vector gần câu hỏi nhất trong kho dữ liệu. Với kho hàng triệu vector và nhiều truy vấn đồng thời,
+bước này cần hàng chục đến hàng trăm tỉ phép tính cho mỗi batch, nên phù hợp với tính toán song song trên GPU.
+
+Đề tài giải bài toán \textbf{chính xác}: kết quả phải đúng như duyệt toàn bộ. Đây là chuẩn để đánh giá
+các phương pháp xấp xỉ, và là lựa chọn thực tế khi kho dữ liệu vừa bộ nhớ GPU.
+
+\textbf{Đóng góp.} (1) Bộ cài đặt C và CUDA viết từ đầu theo chuỗi tối ưu đo được từng bước. (2) Phân
+tích roofline cho bài toán gộp tính điểm và chọn Top-K, kiểm chứng bằng thực nghiệm. (3) Đánh giá theo
+kích thước dữ liệu, batch, $K$, số chiều và phân bố dữ liệu. (4) Một phiên bản chép dữ liệu theo chunk
+qua nhiều stream cho cơ sở dữ liệu lớn hơn bộ nhớ GPU, chạy trên một và hai GPU.

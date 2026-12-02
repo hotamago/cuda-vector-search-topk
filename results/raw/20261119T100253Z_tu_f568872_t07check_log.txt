@@ -1,0 +1,115 @@
+$ nvidia-smi; nvcc --version
+Thu Nov 19 10:00:13 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.178.04             Driver Version: 580.178.04     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  Tesla T4                       Off |   00000000:00:04.0 Off |                    0 |
+| N/A   56C    P8             10W /   70W |       0MiB /  15360MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+|   1  Tesla T4                       Off |   00000000:00:05.0 Off |                    0 |
+| N/A   57C    P8             10W /   70W |       0MiB /  15360MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+nvcc: NVIDIA (R) Cuda compiler driver
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:58:59_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+[exit 0]
+$ make -s test
+check-libs: OK
+all CPU tests passed
+cpu_seq        status=OK verify=PASS recall=1.0000 median=6.631 ms min=6.631 ms qps=603.2 gflops=2.3 gbps=1.2 ws=0.0 MB
+[exit 0]
+$ make -s cuda
+[exit 0]
+$ scripts/smoke_cuda.sh
+v0_naive       global-memory scores + one thread per query selection
+v1_tiled       shared-memory tiled scores + v0 selection
+v2_blocktopk   tiled scores + hierarchical block top-k (T05)
+v3_fused       fused score and top-k, no score matrix (T06)
+v4_half        FP16 database, FP32 accumulation, fused top-k (T07)
+v5_stream      chunked pipeline with streams, up to two GPUs (T08)
+--- --n 1 --d 1 --b 1 --k 1
+v0_naive       status=OK verify=PASS recall=1.0000 median=0.013 ms min=0.013 ms qps=76219.5 gflops=0.0 gbps=0.0 ws=0.0 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=0.016 ms min=0.016 ms qps=63516.3 gflops=0.0 gbps=0.0 ws=0.0 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=0.029 ms min=0.029 ms qps=34838.3 gflops=0.0 gbps=0.0 ws=0.0 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=0.013 ms min=0.013 ms qps=74228.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v4_half        status=OK verify=PASS recall=1.0000 median=0.014 ms min=0.014 ms qps=72674.4 gflops=0.0 gbps=0.0 ws=0.0 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+--- --n 37 --d 3 --b 5 --k 37
+v0_naive       status=OK verify=PASS recall=1.0000 median=0.093 ms min=0.093 ms qps=53492.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=0.095 ms min=0.095 ms qps=52662.6 gflops=0.0 gbps=0.0 ws=0.0 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=0.565 ms min=0.565 ms qps=8855.7 gflops=0.0 gbps=0.0 ws=0.0 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=0.026 ms min=0.026 ms qps=194340.8 gflops=0.0 gbps=0.1 ws=0.0 MB
+v4_half        status=OK verify=PASS recall=1.0000 median=0.026 ms min=0.026 ms qps=193618.3 gflops=0.0 gbps=0.1 ws=0.0 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+--- --n 1000 --d 33 --b 7 --k 1
+v0_naive       status=OK verify=PASS recall=1.0000 median=0.219 ms min=0.219 ms qps=31948.3 gflops=2.1 gbps=0.6 ws=0.0 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=0.220 ms min=0.220 ms qps=31772.0 gflops=2.1 gbps=0.6 ws=0.0 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=0.033 ms min=0.033 ms qps=213623.0 gflops=14.1 gbps=4.1 ws=0.0 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=0.037 ms min=0.037 ms qps=189887.1 gflops=12.5 gbps=3.6 ws=0.0 MB
+v4_half        status=OK verify=PASS recall=1.0000 median=0.037 ms min=0.037 ms qps=189887.1 gflops=12.5 gbps=3.6 ws=0.1 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+--- --n 4099 --d 127 --b 33 --k 100
+v0_naive       status=OK verify=PASS recall=1.0000 median=33.040 ms min=33.040 ms qps=998.8 gflops=1.0 gbps=0.1 ws=0.5 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=30.087 ms min=30.087 ms qps=1096.8 gflops=1.1 gbps=0.1 ws=0.5 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=2.534 ms min=2.534 ms qps=13021.3 gflops=13.6 gbps=0.8 ws=0.5 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=0.523 ms min=0.523 ms qps=63065.7 gflops=65.7 gbps=4.1 ws=0.3 MB
+v4_half        status=OK verify=PASS recall=0.9997 median=0.524 ms min=0.524 ms qps=62942.5 gflops=65.5 gbps=4.1 ws=1.2 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+--- --n 100003 --d 128 --b 16 --k 10 --dist clustered
+v0_naive       status=OK verify=PASS recall=1.0000 median=48.132 ms min=48.132 ms qps=332.4 gflops=8.5 gbps=1.1 ws=6.1 MB
+v1_tiled       status=OK verify=PASS recall=1.0000 median=40.479 ms min=40.479 ms qps=395.3 gflops=10.1 gbps=1.3 ws=6.1 MB
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.212 ms min=1.212 ms qps=13196.4 gflops=337.8 gbps=42.2 ws=6.1 MB
+v3_fused       status=OK verify=PASS recall=1.0000 median=0.481 ms min=0.481 ms qps=33269.0 gflops=851.7 gbps=106.5 ws=0.2 MB
+v4_half        status=OK verify=PASS recall=0.9938 median=0.474 ms min=0.474 ms qps=33726.8 gflops=863.4 gbps=107.9 ws=24.6 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+--- --n 20011 --d 64 --b 17 --k 64 --dist ties
+v0_naive       status=OK verify=PASS recall=0.9991 median=17.570 ms min=17.570 ms qps=967.5 gflops=2.5 gbps=0.3 ws=1.3 MB
+v1_tiled       status=OK verify=PASS recall=0.9991 median=14.565 ms min=14.565 ms qps=1167.2 gflops=3.0 gbps=0.4 ws=1.3 MB
+v2_blocktopk   status=OK verify=PASS recall=0.9991 median=2.481 ms min=2.481 ms qps=6853.4 gflops=17.6 gbps=2.1 ws=1.3 MB
+v3_fused       status=OK verify=PASS recall=0.9991 median=0.231 ms min=0.231 ms qps=73682.4 gflops=188.7 gbps=22.3 ws=0.7 MB
+v4_half        status=OK verify=PASS recall=0.9991 median=0.228 ms min=0.228 ms qps=74509.1 gflops=190.8 gbps=22.5 ws=3.1 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+--- --n 1009 --d 33 --b 5 --k 256 --dist ties
+v0_naive       status=OK verify=PASS recall=0.9953 median=10.168 ms min=10.168 ms qps=491.7 gflops=0.0 gbps=0.0 ws=0.0 MB
+v1_tiled       status=OK verify=PASS recall=0.9953 median=10.170 ms min=10.170 ms qps=491.6 gflops=0.0 gbps=0.0 ws=0.0 MB
+v2_blocktopk   status=OK verify=PASS recall=0.9953 median=1.976 ms min=1.976 ms qps=2529.9 gflops=0.2 gbps=0.1 ws=0.0 MB
+v3_fused       status=OK verify=PASS recall=0.9953 median=0.369 ms min=0.369 ms qps=13563.4 gflops=0.9 gbps=0.4 ws=0.0 MB
+v4_half        status=OK verify=PASS recall=0.9977 median=0.368 ms min=0.368 ms qps=13600.0 gflops=0.9 gbps=0.4 ws=0.1 MB
+v5_stream      status=NOT_IMPLEMENTED verify=SKIP recall=0.0000 median=0.000 ms min=0.000 ms qps=0.0 gflops=0.0 gbps=0.0 ws=0.0 MB
+--- --n 8193 --d 33 --b 3 --k 2
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=0.056 ms min=0.056 ms qps=53910.3 gflops=29.2 gbps=19.4 ws=0.1 MB
+--- --n 8193 --d 33 --b 3 --k 3
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=0.090 ms min=0.090 ms qps=33351.1 gflops=18.0 gbps=12.0 ws=0.1 MB
+--- --n 8193 --d 33 --b 3 --k 5
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=0.147 ms min=0.147 ms qps=20367.2 gflops=11.0 gbps=7.3 ws=0.1 MB
+--- --n 8193 --d 33 --b 3 --k 17
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=1.622 ms min=1.622 ms qps=1849.6 gflops=1.0 gbps=0.7 ws=0.1 MB
+--- --n 8191 --d 33 --b 3 --k 128 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=13.220 ms min=13.220 ms qps=226.9 gflops=0.1 gbps=0.1 ws=0.1 MB
+--- --n 8192 --d 33 --b 3 --k 129 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=20.045 ms min=20.045 ms qps=149.7 gflops=0.1 gbps=0.1 ws=0.1 MB
+--- --n 8193 --d 33 --b 3 --k 256 --dist ties
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=63.924 ms min=63.924 ms qps=46.9 gflops=0.0 gbps=0.0 ws=0.1 MB
+--- --n 200000 --d 33 --b 3 --k 256
+v2_blocktopk   status=OK verify=PASS recall=1.0000 median=110.993 ms min=110.993 ms qps=27.0 gflops=0.4 gbps=0.2 ws=2.4 MB
+SMOKE: PASS
+[exit 0]
+$ scripts/stress_cuda.sh v4_half
+STRESS v4_half: 72 runs, 0 failures
+[exit 0]

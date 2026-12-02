@@ -1,0 +1,193 @@
+\section{Thực nghiệm và kết quả}
+\subsection{Thiết lập}
+Thực nghiệm chạy trên máy ảo Kaggle với GPU NVIDIA Tesla T4 (kiến trúc Turing TU104, 2560 nhân CUDA,
+40 SM, 16~GB GDDR6, băng thông 320~GB/s, giới hạn công suất 70~W), driver 580.178.04, CUDA Toolkit và
+\texttt{nvcc} 13.0 (V13.0.88). CPU của máy ảo là Intel Xeon @ 2,00~GHz có AVX2 và AVX-512; cả hai
+baseline CPU chạy một luồng. Dữ liệu sinh ngẫu nhiên từ seed cố định với phân bố chuẩn (\texttt{gauss}),
+vector cơ sở $X$ và truy vấn $Q$ đều chuẩn hoá L2 ($\lVert x\rVert = \lVert q\rVert = 1$). Thời gian GPU
+đo bằng CUDA event, lấy trung vị của 10 lần chạy sau 3 lần khởi động; thời gian CPU là trung vị của 3
+lần chạy. Mỗi lần đo đối chiếu 8 truy vấn (GPU) hoặc 2 truy vấn (CPU) với đáp án FP64 tính trên CPU,
+còn các script \texttt{smoke} và \texttt{stress} đối chiếu mọi truy vấn. Báo cáo chỉ dùng hàng có
+\texttt{status=OK} và \texttt{verified=PASS}.
+
+Do giới hạn 70~W, xung nhịp của T4 dao động giữa các lần đo (mục~\ref{sec:v3}), nên mỗi bảng và hình
+chỉ so sánh các số trong cùng một phiên Kaggle. E1 (Bảng~\ref{tab:headline}, Hình~\ref{fig:e1}) lấy từ
+phiên đo cả hai baseline CPU và năm phiên bản GPU;\footnote{\texttt{results/raw/20261121T205402Z\_thuong\_dbf8f19*}.}
+E2 đến E6 lấy từ phiên chạy toàn bộ ma trận thí nghiệm.\footnote{\texttt{results/raw/20261119T045734Z\_tu\_af193d4*}.
+Hình và Bảng~\ref{tab:headline} sinh lại bằng \texttt{scripts/make\_assets.py}.} Cùng cấu hình E1,
+\texttt{v3\_fused} mất 10,16~ms ở phiên thứ nhất; ở phiên thứ hai, năm lần đo trải từ 10,13 đến 11,60~ms
+(trung vị 11,38~ms). Workspace tính bằng MiB và GiB ($2^{20}$ và $2^{30}$ byte) như cột
+\texttt{workspace\_mb} của CSV; lưu lượng và băng thông dùng đơn vị thập phân (MB, GB/s).
+
+\subsection{So sánh các phiên bản}
+Bảng~\ref{tab:headline} và Hình~\ref{fig:e1} so sánh các phiên bản tại cấu hình chuẩn E1
+($N=10^6$, $D=128$, $B=64$, $K=10$).
+
+{\footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{0.88}
+\resulttable{headline}{@{}lrrrr@{}}{Phiên bản & Thời gian (ms) & So với \texttt{cpu\_seq} & So với \texttt{cpu\_opt} & GFLOP/s}{Kết quả tại cấu hình chuẩn E1 ($N=10^6$, $D=128$, $B=64$, $K=10$), đo trong một phiên Kaggle\label{tab:headline}}
+}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[b]{0.42\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{e1_versions.pdf}
+    \caption{Thời gian tại E1 (so với \texttt{cpu\_seq})}
+    \label{fig:e1}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.42\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{e2_scaling_n.pdf}
+    \caption{Khả năng mở rộng theo $N$}
+    \label{fig:e2}
+  \end{subfigure}
+  \caption{Hiệu năng các phiên bản tại E1 và khả năng mở rộng theo $N$}
+\end{figure}
+
+\paragraph{Hai baseline CPU.} \texttt{cpu\_seq} một lõi mất 8304,59~ms (2,0~GFLOP/s). \texttt{cpu\_opt}
+vẫn một luồng nhưng vector hoá và phân khối đệm (mục~\ref{sec:cpu-opt}), mất 267,24~ms (nhanh hơn
+31,1$\times$) và là mốc chính đánh giá GPU.
+
+\paragraph{Từ v0 đến v3.} \texttt{v0\_naive} mất 491,81~ms (16,9$\times$ \texttt{cpu\_seq}; 0,54$\times$
+\texttt{cpu\_opt}) do truy cập global memory theo hàng không được gộp (uncoalesced). \texttt{v1\_tiled}
+(shared memory $64\times 64$, $T_D=16$, vi ô $4\times 4$) giảm kernel tính điểm 63$\times$ (348,4 xuống
+5,54~ms, mục~\ref{sec:v1}), nhưng tổng thời gian chỉ còn 144,54~ms (3,4$\times$ v0; 1,8$\times$
+\texttt{cpu\_opt}) do bước chọn tuần tự chiếm 96\% (giới hạn Amdahl). \texttt{v2\_blocktopk} song song
+hoá chọn Top-K bằng mạng trộn bitonic phân cấp (nhanh hơn bước chọn v1 5,5$\times$, còn chiếm 71\% thời
+gian GPU, mục~\ref{sec:v2}), đưa tổng thời gian xuống 24,63~ms (5,9$\times$ v1; 10,8$\times$
+\texttt{cpu\_opt}). Cuối cùng, \texttt{v3\_fused} gộp tính điểm và chọn Top-K trên thanh ghi, loại bỏ
+ma trận $S$, đạt 10,16~ms (2,4$\times$ v2; \textbf{26,3$\times$} \texttt{cpu\_opt}; 817,2$\times$
+\texttt{cpu\_seq}; 1612,3~GFLOP/s $\approx 20\%$ đỉnh FP32 T4) và giảm workspace từ 244,7 xuống 0,78~MiB.
+
+\paragraph{Lưu cơ sở dữ liệu ở FP16 (\texttt{v4\_half}).} \texttt{v4\_half} giữ kernel gộp của v3 và nạp
+$X$ dạng FP16 (một nửa số byte). Recall@K đạt 0,988--1,000 trên toàn bộ cấu hình quét
+(Bảng~\ref{tab:v4-sweep}), sai số dưới ngưỡng chặn $2\cdot 10^{-3}$ (mục~\ref{sec:v4}). Tại E1, v4
+mất 9,33~ms so với 10,16~ms của v3, chênh lệch nằm trong mức dao động giữa các lần đo; đo bằng nsys, hai
+kernel gộp gần như bằng nhau (13,3 và 13,4~ms, Bảng~\ref{tab:v4-kernels}), phù hợp với việc ở E1 kernel
+không bị giới hạn bởi băng thông DRAM. Ở khảo sát rộng, v4 nhanh hơn 9--14\% tại tám cấu hình (kể cả
+$B = 1$) nhưng chậm hơn ở một số cấu hình khác; ngoài E1 mỗi cấu hình chỉ đo một lần, còn các lần đo E1
+lệch nhau tới 1,5--1,7$\times$, nên chỉ $D = 32$ (chậm 1,92$\times$) vượt rõ mức dao động. Hệ thống chỉ giảm một nửa bộ nhớ cơ sở dữ liệu khi lưu riêng bản
+FP16 thay vì giữ kèm bản FP32 của harness (1,5$\times$ bộ nhớ v3).
+
+\subsection{Khả năng mở rộng}
+\paragraph{Theo kích thước dữ liệu $N$ (E2).} Hình~\ref{fig:e2} khảo sát $N$ từ $10^5$ đến $10^7$
+trên thang log-log. Độ dốc giữa hai đầu nằm trong khoảng 0,96--1,05 với mọi phiên bản GPU, đúng với
+chi phí tuyến tính $2BND$ của tìm kiếm chính xác. Workspace của \texttt{v3\_fused} giữ ở
+0,77--0,78~MiB với mọi $N$, trong khi ma trận $S$ của \texttt{v1} và \texttt{v2} tăng từ 24,4~MiB lên
+2441~MiB (v2 thêm 6~MiB danh sách ứng viên theo block). Tại $N = 10^7$, \texttt{v3\_fused} mất 97,5~ms, so với 279,0~ms của v2 và 1468~ms của v1
+(Bảng~\ref{tab:v3-v2}; phiên khảo sát ở mục~\ref{sec:v3} đo được 89,5~ms, Bảng~\ref{tab:v3-n}).
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[b]{0.42\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{e4_k.pdf}
+    \caption{Thời gian thực thi theo $K$}
+    \label{fig:e4}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.42\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{e3_roofline.pdf}
+    \caption{Vị trí trên Roofline của T4}
+    \label{fig:e3}
+  \end{subfigure}
+  \caption{Khảo sát độ nhạy theo $K$ và vị trí các phiên bản trên mô hình Roofline của Tesla T4}
+\end{figure}
+
+\paragraph{Theo số lượng lân cận $K$ (E4).} Hình~\ref{fig:e4} khảo sát $K$ từ 1 đến 1024. Thời gian
+của \texttt{v2\_blocktopk} tăng nhanh theo $K$: 12,35~ms tại $K = 1$, 121,4~ms tại $K = 32$ và
+3906~ms tại $K = 256$, chậm hơn \texttt{v3} 143 lần. v2 không hỗ trợ $K > 256$ vì cấu hình khống chế
+bộ nhớ riêng của thread và shared memory dừng ở đó (mục~\ref{sec:v2}). \texttt{v3\_fused} tăng chậm
+hơn nhiều: từ 11,38~ms tại $K = 10$ lên 27,29~ms tại $K = 256$ (2,4 lần) và 125,8~ms tại $K = 1024$
+(Bảng~\ref{tab:v3-v2}). Chi phí tăng chủ yếu vì v3 thu nhỏ ô truy vấn $T_Q$ (từ 64 xuống 4 tại $K = 1024$)
+để danh sách vừa shared memory, nên $X$ bị đọc nhiều lần hơn; trong khảo sát theo $K$
+(Bảng~\ref{tab:v3-k}), $K = 1024$ mất 119,6~ms và kernel trộn cuối chỉ chiếm tối đa 1,4\% thời gian.
+
+\paragraph{Theo số chiều $D$ và phân bố dữ liệu (E5, E6).} Với $D$ từ 32 đến 768, thời gian của
+\texttt{v3\_fused} tăng từ 2,98 lên 66,51~ms, độ dốc log-log 0,98, tức gần tỉ lệ thuận với số phép tính
+$2BND$. Thời gian của v1 chỉ tăng 1,5 lần (140,8 lên 207,3~ms) khi $D$ tăng 24 lần, vì kernel chọn, vốn
+không phụ thuộc $D$, chiếm phần lớn. Tại $K = 100$, ba phân bố \texttt{gauss}, \texttt{clustered} và \texttt{ties} cho thời
+gian gần như bằng nhau: 19,4--19,6~ms với \texttt{v3\_fused} và 517,8--520,8~ms với
+\texttt{v2\_blocktopk} (\texttt{gauss} được đo hai lần, lấy trung vị). Điều này phù hợp với phân tích ở
+mục~\ref{sec:model-complexity}: số lần cập nhật danh sách chỉ tăng theo logarit của số vector được
+duyệt, nên bộ lọc ngưỡng loại phần lớn score bằng một phép so sánh, kể cả với dữ liệu có nhiều điểm
+trùng.
+
+\paragraph{Trên dữ liệu thật (E7).} Hai tập GloVe-100 ($N = 1\,183\,514$, $D = 100$) và SIFT-128
+($N = 10^6$, $D = 128$) tải từ ann-benchmarks và chuẩn hoá L2, thử với 64 truy vấn đầu của tập test
+(Bảng~\ref{tab:e7}), mọi hàng đều đạt kiểm chứng. Trên SIFT-128 (cùng kích thước E1), \texttt{v3\_fused}
+mất 10,38~ms tại $K=10$, cùng cỡ với E1 sinh ngẫu nhiên (10,16~ms ở phiên thứ nhất; 10,13--11,60~ms ở phiên thứ hai). Các số
+này thuộc những phiên khác nhau nên chỉ so được cỡ, nhưng phù hợp với kết quả E6: thời gian tìm kiếm
+chính xác ít phụ thuộc phân bố dữ liệu. Trong cùng phiên E7, \texttt{v3\_fused} nhanh hơn
+\texttt{cpu\_opt} 26--28$\times$ tại $K=10$ và khoảng 16$\times$ tại $K=100$; \texttt{v2\_blocktopk}
+chậm hẳn tại $K=100$; còn \texttt{v4\_half} đạt recall 0,999 (GloVe-100) và 0,995 (SIFT-128) tại
+$K=100$.\footnote{Số liệu gốc: \texttt{results/raw/20261122T022353Z\_thuong\_dbf8f19*}.}
+
+{\footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{0.88}
+\begin{table}[htbp]\centering
+\caption{Thời gian (ms) trên dữ liệu thật (E7, $B = 64$), đo trong một phiên Kaggle T4\label{tab:e7}}
+\begin{tabular}{@{}lrrrrrrr@{}}\toprule
+Tập dữ liệu & $K$ & \texttt{cpu\_seq} & \texttt{cpu\_opt} & \texttt{v2} & \texttt{v3} & \texttt{v4} & Recall \texttt{v4} \\\midrule
+GloVe-100 & 10 & 7132,03 & 281,79 & 28,92 & 10,80 & 10,85 & 1,000 \\
+GloVe-100 & 100 & 7266,20 & 294,73 & 610,36 & 18,51 & 18,43 & 0,999 \\
+SIFT-128 & 10 & 8352,14 & 293,64 & 24,90 & 10,38 & 8,99 & 1,000 \\
+SIFT-128 & 100 & 8340,00 & 291,17 & 489,43 & 18,17 & 15,04 & 0,995 \\\bottomrule
+\end{tabular}
+\end{table}
+}
+
+\subsection{Phân tích roofline}\label{sec:results-roofline}
+Hình~\ref{fig:e3} đặt các phiên bản lên roofline của T4 (8100~GFLOP/s, 320~GB/s, điểm gãy
+$\approx 25{,}3$~FLOP/byte) theo cường độ số học lý tưởng $I_1 = \frac{BD}{2D+4B}$ (tách) và
+$I_2 = \frac{B}{2}$ (gộp, mục~\ref{sec:model-complexity}). Kernel thật đọc lại $X$ theo ô truy vấn, nên
+đây là cận trên.
+
+\paragraph{Kiểm chứng định tính và định lượng.} Thời gian theo $B$ có đúng hình dạng hai vùng mà mô hình
+dự đoán. Ở phiên T09, \texttt{v3\_fused} mất 2,71 và 2,74~ms tại $B = 1$ và 4, rồi tăng khoảng
+3,5$\times$ mỗi khi $B$ gấp bốn từ 64 đến 1024; khảo sát nsys (Bảng~\ref{tab:v3-batch}) cho cùng hình
+dạng: 3,6--4,2~ms với mọi $B\le 4$, tăng 1,5--2$\times$ mỗi khi $B$ gấp đôi từ $B = 128$. Tuy vậy vùng
+phẳng chưa chạm trần băng thông (kernel chỉ đọc $X$ ở 40--60\% đỉnh, và v4 đọc nửa số byte chỉ nhanh hơn
+5\% tại $B=1$, mục~\ref{sec:v4}). Tại E1, dù gộp kernel đưa $I_1=16$ qua điểm gãy lên $I_2=32$, trong năm
+lần đo E1 của phiên T09 \texttt{v3\_fused} chỉ đạt 1,4--1,6~TFLOPS (17--20\% đỉnh) và đọc $X$ ở
+44--51~GB/s. Cổ chai vì vậy không ở băng thông DRAM; nhiều khả năng nó nằm trong SM (vi ô $4\times 4$, đồng
+bộ) và ở giới hạn công suất 70~W, khiến xung nhịp dao động từ 1,59~GHz xuống dưới 1~GHz, nhưng chưa có bộ
+đếm Nsight Compute để xác nhận. Ba lợi ích đo được của gộp kernel gồm: (1) workspace giảm từ $O(BN)$
+xuống $O(BGK)$ (0,78~MiB so với 244~MiB tại E1 và 3,8~GiB tại $B=1024$); (2) ở batch nhỏ ($B\le 4$), v3
+nhanh hơn tính điểm v1 23--35\% vì dùng ô 4 truy vấn thay vì luôn tính đủ ô 64; và (3) ở $B=1024$, v3
+giữ xung nhịp 1005--1065~MHz so với 840--915~MHz của v1, phù hợp với việc bớt lưu lượng DRAM để dành công
+suất 70~W cho SM.
+
+\subsection{Dữ liệu lớn hơn bộ nhớ GPU (E8)}\label{sec:results-e8}
+E8 chạy trên một phiên Kaggle có hai T4 (mỗi GPU nối PCIe 3.0 x16, cả hai chung một host bridge theo
+\texttt{nvidia-smi topo}) và 31,3~GiB RAM.\footnote{\texttt{results/raw/20261126T080845Z\_son\_32fa9b5*};
+bảng sinh bằng \texttt{scripts/t08\_tables.py}.} Trước phần đo, \texttt{stress\_cuda.sh} chạy mỗi bản v5
+42 cấu hình với chunk 3000 vector, đối chiếu mọi truy vấn với FP64, không lỗi; mọi hàng của
+Bảng~\ref{tab:e8} đều đạt kiểm chứng. Với $N = 3{,}6\cdot 10^7$ ($X$ chiếm 18,4~GB, lớn hơn 16,1~GB của
+một T4), \texttt{v3\_fused} báo \texttt{OOM}, còn cả hai bản v5 chạy với 0,75~GiB bộ nhớ trên mỗi GPU.
+
+{\footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{0.88}
+\resulttable{e8}{@{}rrrrrrrrr@{}}{& & \texttt{v3} & Chép $X$ & \multicolumn{2}{c}{v5, 1 GPU} & \multicolumn{2}{c}{v5, 2 GPU} & 1 GPU \\ \cmidrule(lr){5-6}\cmidrule(lr){7-8} $N$ & $B$ & (ms) & (ms) & ms & GB/s & ms & GB/s & / 2 GPU}{E8: thời gian (trung vị 10 lần với $N = 10^7$, 5 lần với $N = 3{,}6\cdot 10^7$; $D = 128$, $K = 10$). \texttt{v3} có $X$ nằm sẵn trên GPU; cột chép là lần chép $X$ một lần của harness từ bộ nhớ thường; GB/s là tốc độ v5 đi qua $X$\label{tab:e8}}
+}
+
+\paragraph{Batch nhỏ: giới hạn bởi đường truyền.} Ở $B = 1$ và $B = 64$, thời gian của v5 gần như không
+đổi theo $B$ (469,7 và 473,9~ms tại $N = 10^7$) và tỉ lệ với $N$ (gấp 3,6 lần khi $N$ gấp 3,6 lần), đúng
+như mô hình ở mục~\ref{sec:v5}: v5 đi qua $X$ ở 10,7--10,9~GB/s, khoảng 69\% tốc độ lý thuyết của PCIe
+3.0 x16. Cái giá của việc chép lại $X$ mỗi batch là v5 chậm hơn v3 có dữ liệu sẵn 5,5 lần tại $B = 64$
+(473,9 so với 85,6~ms; khoảng 15 lần tại $B = 1$). Dù vậy, cả lượt tìm của v5 vẫn nhanh hơn riêng lần
+chép $X$ của harness từ bộ nhớ thường (1101~ms, khoảng 4,7~GB/s), phù hợp với việc chép từ bộ nhớ khoá
+trang nhanh hơn (10,8 so với 4,7~GB/s); E8 không đo riêng hai cách chép này.
+
+\paragraph{Batch lớn: giới hạn bởi tính toán.} Ở $B = 1024$, v5 trên một GPU mất 1433~ms so với
+1280~ms của v3: chi phí thêm 153~ms (12\%) chỉ bằng khoảng một phần ba thời gian chép $X$ (474~ms khi
+chép là bước chậm nhất, ở $B = 64$), nên khoảng hai phần ba thời gian chép được che dưới phần tính. Theo
+mô hình, điểm chuyển giữa hai vùng nằm ở $B$ mà thời gian tính của v3 bằng thời gian chép. Với
+10,8~GB/s đo được (thay vì 15,75~GB/s lý thuyết) và v3 đạt 1,9--2,0~TFLOPS tại $N=10^7$ (thay vì
+1,5~TFLOPS ở E1), ước lượng này là $B \approx 2 \cdot 2000/10{,}8 \approx 370$ thay vì 190; E8 chỉ đo
+$B = 1$, 64 và 1024 nên chưa xác định được điểm chuyển chính xác.
+
+\paragraph{Hai GPU.} Ở $B = 1024$, hai GPU nhanh hơn một GPU 1,88 lần ($N = 10^7$) và 1,96 lần
+($N = 3{,}6\cdot 10^7$), và nhanh hơn cả v3 có dữ liệu sẵn trên một GPU 1,68 lần, phù hợp với việc phần
+tính được chia đôi. Ở $B \le 64$, hai GPU không nhanh hơn (0,95--0,99$\times$): tổng tốc độ chép của
+hai GPU vẫn 10,2--10,8~GB/s, bằng một GPU. Như vậy hai GPU không chép song song được như giả định ở
+mục~\ref{sec:v5}: trên máy này tổng tốc độ chép bị chặn ở khoảng 10,8~GB/s. Nguyên nhân có thể là host
+bridge chung hoặc băng thông bộ nhớ của máy ảo; E8 không đo riêng được hai khả năng này.

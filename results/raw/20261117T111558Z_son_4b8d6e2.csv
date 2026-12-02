@@ -1,0 +1,3 @@
+timestamp,git_sha,member,device,impl,n,d,b,k,dist,seed,data,warmup,iters,h2d_ms,ms_min,ms_median,ms_max,qps,gflops,gbps,workspace_mb,recall,verified,status
+2026-11-17T11:15:21Z,4b8d6e2,son,"Tesla T4",v1_tiled,1000000,128,64,10,gauss,42,synthetic,3,10,110.3544,142.9866,143.1000,147.1148,447.24,114.49,3.58,244.14,1.000000,PASS,OK
+2026-11-17T11:15:27Z,4b8d6e2,son,"Tesla T4",v3_fused,1000000,128,64,10,gauss,42,synthetic,3,10,113.0301,10.7101,11.2522,11.2804,5687.79,1456.07,45.51,0.78,1.000000,PASS,OK
