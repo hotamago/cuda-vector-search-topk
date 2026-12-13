@@ -1,0 +1,3 @@
+# Keep the LaTeX report and slides out of the language statistics.
+report/** linguist-documentation
+slides/** linguist-documentation
